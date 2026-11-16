@@ -453,10 +453,9 @@ export function BsMonthCalendar() {
                           <span className={`grid size-7 place-items-center rounded-full font-mono text-sm ${cell.isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground"}`}>
                             {cell.bsDate.day}
                           </span>
-                          {cell.isToday ? <span className="hidden font-mono text-[9px] uppercase text-primary sm:inline">Today</span> : null}
-                        </span>
-                        <span className="mt-1 font-mono text-[9px] text-muted-foreground sm:text-[10px]">
-                          {pad(cell.gregorian.month)}/{pad(cell.gregorian.date)}
+                          <span className="font-mono text-[9px] text-muted-foreground sm:text-[10px]">
+                            {pad(cell.gregorian.month)}/{pad(cell.gregorian.date)}
+                          </span>
                         </span>
                         {entryCount > 0 ? (
                           <span className="mt-auto hidden w-full space-y-1 overflow-hidden pt-1 sm:block" aria-hidden="true">
@@ -493,7 +492,7 @@ export function BsMonthCalendar() {
 
       <aside
         aria-labelledby="selected-day-title"
-        className="order-2 self-start overflow-y-auto border border-border bg-card lg:sticky lg:top-4 lg:order-1 lg:self-stretch lg:max-h-[calc(100dvh-15rem)] lg:col-start-1 lg:row-start-1"
+        className="order-2 self-start overflow-y-auto border border-border bg-card lg:sticky lg:top-4 lg:order-1 lg:self-stretch lg:col-start-1 lg:row-start-1"
       >
         <header className="border-b border-border bg-background p-4 sm:p-5">
           <div className="flex items-start justify-between gap-4">
