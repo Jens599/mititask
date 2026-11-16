@@ -12,6 +12,7 @@ type GoogleEvent = {
   start: { date?: string; dateTime?: string };
   end: { date?: string; dateTime?: string };
   htmlLink?: string;
+  extendedProperties?: { private?: Record<string, string> };
 };
 
 type GoogleCalendar = {
@@ -158,7 +159,11 @@ export async function GET(request: Request) {
 
   const importedEvents = calendarResults.flatMap(({ calendar, items }) =>
     items
-      .filter((event) => event.id && (event.start?.date || event.start?.dateTime))
+      .filter((event) =>
+        event.id &&
+        (event.start?.date || event.start?.dateTime) &&
+        !event.extendedProperties?.private?.mititaskTaskId,
+      )
       .map((event) => ({
         id: `${calendar.id}:${event.id}`,
         googleEventId: event.id,

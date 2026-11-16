@@ -508,6 +508,9 @@ export function BsMonthCalendar() {
                     return <td key={`blank-${weekIndex}-${dayIndex}`} aria-hidden="true" className="h-20 border-b border-r border-border bg-background/30 last:border-r-0 sm:h-28" />;
                   }
                   const entryCount = cell.tasks.length + cell.events.length;
+                  const visibleTasks = cell.tasks.slice(0, cell.tasks.length > 0 && cell.events.length > 0 ? 1 : 2);
+                  const visibleEvents = cell.events.slice(0, cell.tasks.length > 0 && cell.events.length > 0 ? 1 : 2);
+                  const moreCount = entryCount - visibleTasks.length - visibleEvents.length;
                   return (
                     <td
                       key={cell.bsKey}
@@ -533,19 +536,19 @@ export function BsMonthCalendar() {
                         </span>
                         {entryCount > 0 ? (
                           <span className="mt-auto hidden w-full space-y-1 overflow-hidden pt-1 sm:block" aria-hidden="true">
-                            {cell.tasks.slice(0, 1).map((task) => (
+                            {visibleTasks.map((task) => (
                               <span key={task._id} className={`flex min-w-0 items-center gap-1 truncate rounded-sm border-l-2 px-1.5 py-1 font-sans text-[10px] font-medium leading-4 ${completionKeys.has(`${task._id}:${cell.bsKey}`) ? "border-muted-foreground bg-muted text-foreground/80 line-through" : "border-primary bg-primary text-primary-foreground"}`}>
                                 <MoonStar aria-hidden="true" className="size-3 shrink-0" />
                                 <span className="truncate">{task.title}</span>
                               </span>
                             ))}
-                            {cell.events.slice(0, 2).map((event) => (
+                            {visibleEvents.map((event) => (
                               <span key={event.id} className="flex min-w-0 items-center gap-1.5 truncate rounded-sm border-l-2 px-1.5 py-1 font-sans text-[10px] font-medium leading-4 text-foreground" style={{ borderColor: event.calendarColor ?? "var(--accent)", backgroundColor: `color-mix(in srgb, ${event.calendarColor ?? "#9c8ac7"} 46%, #101317)` }} title={`${event.calendarName}: ${event.title}`}>
                                 <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: event.calendarColor ?? "var(--accent)" }} />
                                 <span className="truncate">{event.title}</span>
                               </span>
                             ))}
-                            {entryCount > 3 ? <span className="block font-mono text-[8px] text-muted-foreground">+{entryCount - 3} more</span> : null}
+                            {moreCount > 0 ? <span className="block font-mono text-[9px] font-medium text-primary">+{moreCount} more in agenda</span> : null}
                           </span>
                         ) : null}
                         {entryCount > 0 ? (
@@ -688,16 +691,16 @@ export function BsMonthCalendar() {
               ) : selectedEvents.length === 0 ? (
                 <p className="py-4 text-xs text-muted-foreground">No Google events for this date.</p>
               ) : (
-                <ul className="divide-y divide-border">
+                <ul className="space-y-2 py-2">
                   {selectedEvents.map((event) => (
-                    <li key={event.id} className="flex items-start justify-between gap-3 border-l-2 border-accent py-3 pl-3">
+                    <li key={event.id} className="flex items-start justify-between gap-3 rounded-sm border border-border border-l-4 bg-background/50 p-3" style={{ borderLeftColor: event.calendarColor ?? "var(--accent)" }}>
                       <div className="min-w-0">
-                        <p className="text-[13px] text-foreground">{event.title}</p>
-                          <p className="mt-1 flex items-center gap-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
-                            <Clock3 aria-hidden="true" className="size-3" />
-                            {formatEventTime(event)}
-                          </p>
-                          <p className="mt-1 truncate font-mono text-[8px] tracking-wide text-muted-foreground uppercase">{event.calendarName}</p>
+                        <p className="text-sm font-medium text-foreground">{event.title}</p>
+                        <p className="mt-1 flex items-center gap-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
+                          <Clock3 aria-hidden="true" className="size-3" />
+                          {formatEventTime(event)}
+                        </p>
+                        <p className="mt-1 truncate font-mono text-[9px] tracking-wide text-muted-foreground uppercase">{event.calendarName}</p>
                       </div>
                       {event.url ? (
                         <a
