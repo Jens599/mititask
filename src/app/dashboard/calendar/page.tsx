@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function CalendarPage() {
   return (
-    <section className="relative left-1/2 w-[calc(100vw-2rem)] max-w-[1700px] -translate-x-1/2">
+    <section className="relative left-1/2 w-[calc(100vw-2rem)] max-w-[1700px] -translate-x-1/2 sm:w-[calc(100vw-4rem)]">
       <div className="mb-7 flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[10px] tracking-[0.22em] text-primary uppercase">
