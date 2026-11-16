@@ -30,6 +30,7 @@ import {
   getServerBsDateSnapshot,
   parseBsDateKey,
   subscribeToKathmanduDate,
+  isTaskOccurrence,
 } from "@/lib/bs-dates";
 
 const BS_MONTHS = [
@@ -160,6 +161,7 @@ export function BsMonthCalendar() {
   const [retryCount, setRetryCount] = useState(0);
   const [completionPending, setCompletionPending] = useState<string | null>(null);
   const [completionError, setCompletionError] = useState("");
+  const [calendarSyncState, setCalendarSyncState] = useState<{ key: string; message: string } | null>(null);
   const [navigationError, setNavigationError] = useState("");
 
   const tasks = useQuery(api.tasks.list, {});
@@ -285,7 +287,7 @@ export function BsMonthCalendar() {
       gregorianKey,
       isToday: sameDay(today, bsDate),
       isSelected: sameDay(selectedDate, bsDate),
-      tasks: (showTasks ? (tasks ?? []).filter((task) => task.bsDay === day) : []),
+      tasks: (showTasks ? (tasks ?? []).filter((task) => isTaskOccurrence(task, bsDate)) : []),
       events: showGoogle ? events.filter((event) => eventOccursOn(event, gregorianKey)) : [],
     };
   });
@@ -316,7 +318,7 @@ export function BsMonthCalendar() {
     : "";
   const selectedTasks =
     selectedDate && showTasks
-      ? (tasks ?? []).filter((task) => task.bsDay === selectedDate.day)
+      ? (tasks ?? []).filter((task) => isTaskOccurrence(task, selectedDate))
       : [];
   const selectedEvents =
     showGoogle && selectedGregorianKey
@@ -362,6 +364,24 @@ export function BsMonthCalendar() {
       setCompletionError("That reminder could not be updated. Please try again.");
     } finally {
       setCompletionPending(null);
+    }
+  }
+
+  async function syncOccurrence(taskId: Id<"tasks">, title: string, dateKey: string) {
+    const key = `${taskId}:${dateKey}`;
+    setCalendarSyncState({ key, message: "Syncing…" });
+    try {
+      const response = await fetch("/api/google/calendar/tasks", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ taskId, title, bsDate: dateKey }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Could not sync to Google Calendar.");
+      setCalendarSyncState({ key, message: "Synced to Google Calendar" });
+    } catch (error) {
+      setCalendarSyncState({ key, message: error instanceof Error ? error.message : "Calendar sync failed." });
     }
   }
 
@@ -480,7 +500,7 @@ export function BsMonthCalendar() {
             Google Calendar
           </Button>
           <span className="hidden border-l border-border pl-3 text-[11px] text-muted-foreground sm:inline">
-            Google events are read-only
+            Imported events are read-only
           </span>
           {tasks === undefined ? (
             <span role="status" className="text-xs text-muted-foreground">
@@ -638,7 +658,7 @@ export function BsMonthCalendar() {
                 </h3>
                 {tasks === undefined ? <span role="status" className="text-[10px] text-muted-foreground">Loading…</span> : null}
                 {showTasks && tasks !== undefined ? (
-                  <Link href="/dashboard/tasks/new" className="font-mono text-[9px] tracking-wider text-primary uppercase underline-offset-4 hover:underline">
+                <Link href={`/dashboard/tasks/new?date=${encodeURIComponent(selectedDateKey)}`} className="font-mono text-[9px] tracking-wider text-primary uppercase underline-offset-4 hover:underline">
                     + Add
                   </Link>
                 ) : null}
@@ -649,7 +669,7 @@ export function BsMonthCalendar() {
               ) : tasks === undefined ? null : selectedTasks.length === 0 ? (
                 <div className="py-4">
                   <p className="text-xs text-muted-foreground">Nothing planned for this date.</p>
-                  <Link href="/dashboard/tasks/new" className="mt-2 inline-block text-xs text-primary underline-offset-4 hover:underline">
+                  <Link href={`/dashboard/tasks/new?date=${encodeURIComponent(selectedDateKey)}`} className="mt-2 inline-block text-xs text-primary underline-offset-4 hover:underline">
                     Create a recurring reminder
                   </Link>
                 </div>
@@ -663,7 +683,7 @@ export function BsMonthCalendar() {
                         <div className="min-w-0">
                           <p className={`truncate text-[13px] ${complete ? "text-muted-foreground line-through" : "text-foreground"}`}>{task.title}</p>
                           <p className="mt-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
-                            Monthly · day {task.bsDay} · {complete ? "Done" : "Open"}
+                            {(task.frequency ?? "monthly")} · {task.priority === "high" ? "High priority · " : ""}{complete ? "Done" : "Open"}
                           </p>
                         </div>
                         <Button
@@ -680,6 +700,12 @@ export function BsMonthCalendar() {
                               ? <><RotateCcw aria-hidden="true" /> Reopen</>
                               : <><Check aria-hidden="true" /> Complete</>}
                         </Button>
+                        <div className="mt-1 text-right">
+                          <button type="button" disabled={calendarSyncState?.key === pendingKey && calendarSyncState.message === "Syncing…"} onClick={() => void syncOccurrence(task._id, task.title, selectedDateKey)} className="font-mono text-[9px] text-primary underline-offset-4 hover:underline disabled:opacity-50">
+                            {calendarSyncState?.key === pendingKey && calendarSyncState.message === "Syncing…" ? "Syncing…" : "Sync to Google"}
+                          </button>
+                          {calendarSyncState?.key === pendingKey && calendarSyncState.message !== "Syncing…" ? <p role="status" className={`mt-1 max-w-40 text-[9px] ${calendarSyncState.message.startsWith("Synced") ? "text-muted-foreground" : "text-destructive"}`}>{calendarSyncState.message}</p> : null}
+                        </div>
                       </li>
                     );
                   })}
@@ -694,7 +720,7 @@ export function BsMonthCalendar() {
                   Google Calendar
                   {selectedEvents.length > 0 ? <span className="text-muted-foreground">· {selectedEvents.length}</span> : null}
                 </h3>
-                <span className="font-mono text-[9px] tracking-wider text-muted-foreground uppercase">Read-only</span>
+                <span className="font-mono text-[9px] tracking-wider text-muted-foreground uppercase">Imported</span>
               </div>
               {!showGoogle ? (
                 <p className="py-4 text-xs leading-5 text-muted-foreground">Google Calendar is hidden by the source filter.</p>

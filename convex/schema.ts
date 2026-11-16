@@ -6,6 +6,17 @@ export default defineSchema({
     ownerId: v.string(),
     title: v.string(),
     bsDay: v.number(),
+    startDate: v.optional(v.string()),
+    endDate: v.optional(v.string()),
+    frequency: v.optional(
+      v.union(
+        v.literal("once"),
+        v.literal("weekly"),
+        v.literal("monthly"),
+        v.literal("yearly"),
+      ),
+    ),
+    priority: v.optional(v.union(v.literal("normal"), v.literal("high"))),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_owner", ["ownerId"]),

@@ -4,6 +4,12 @@ export const metadata = {
   title: "New task",
 };
 
-export default function NewTaskPage() {
-  return <NewTaskForm />;
+export default async function NewTaskPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
+  const selectedDate = typeof params.date === "string" ? params.date : undefined;
+  return <NewTaskForm selectedDate={selectedDate} />;
 }

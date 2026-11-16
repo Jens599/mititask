@@ -1,8 +1,13 @@
 import { ConvexError, v } from "convex/values";
+import DateConverter from "@remotemerge/nepali-date-converter";
 import type { GenericCtx } from "@convex-dev/better-auth";
 import { authComponent } from "./auth";
 import type { DataModel } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
+
+type Frequency = "once" | "weekly" | "monthly" | "yearly";
+type Priority = "normal" | "high";
+type BsDate = { year: number; month: number; day: number };
 
 async function requireUser(ctx: GenericCtx<DataModel>) {
   const user = await authComponent.getAuthUser(ctx);
@@ -10,15 +15,120 @@ async function requireUser(ctx: GenericCtx<DataModel>) {
   return user;
 }
 
-function validateTask(title: string, bsDay: number) {
+function dateKey(date: BsDate) {
+  return `${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
+}
+
+function parseBsDate(value: string): BsDate {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw new ConvexError("Choose a valid Bikram Sambat date.");
+  const date = {
+    year: Number(match[1]),
+    month: Number(match[2]),
+    day: Number(match[3]),
+  };
+  try {
+    const ad = new DateConverter(dateKey(date)).toAd();
+    const roundTrip = new DateConverter(
+      `${ad.year}-${String(ad.month).padStart(2, "0")}-${String(ad.date).padStart(2, "0")}`,
+    ).toBs();
+    if (
+      roundTrip.year !== date.year ||
+      roundTrip.month !== date.month ||
+      roundTrip.date !== date.day
+    ) {
+      throw new Error("Date does not round-trip.");
+    }
+  } catch {
+    throw new ConvexError("That Bikram Sambat date is not valid.");
+  }
+  return date;
+}
+
+function compareDates(left: BsDate, right: BsDate) {
+  return left.year - right.year || left.month - right.month || left.day - right.day;
+}
+
+function isOccurrence(
+  task: {
+    bsDay: number;
+    startDate?: string;
+    endDate?: string;
+    frequency?: Frequency;
+  },
+  occurrence: BsDate,
+) {
+  const frequency = task.frequency ?? "monthly";
+  const start = task.startDate ? parseBsDate(task.startDate) : null;
+  const end = task.endDate ? parseBsDate(task.endDate) : null;
+  if (start && compareDates(occurrence, start) < 0) return false;
+  if (end && compareDates(occurrence, end) > 0) return false;
+
+  if (frequency === "once") {
+    return Boolean(start && compareDates(occurrence, start) === 0);
+  }
+  if (frequency === "monthly") {
+    return occurrence.day === (start?.day ?? task.bsDay);
+  }
+  if (!start) return false;
+  if (frequency === "yearly") {
+    return occurrence.month === start.month && occurrence.day === start.day;
+  }
+
+  const startAd = new DateConverter(dateKey(start)).toAd();
+  const occurrenceAd = new DateConverter(dateKey(occurrence)).toAd();
+  const startMs = Date.UTC(startAd.year, startAd.month - 1, startAd.date);
+  const occurrenceMs = Date.UTC(
+    occurrenceAd.year,
+    occurrenceAd.month - 1,
+    occurrenceAd.date,
+  );
+  const days = (occurrenceMs - startMs) / 86_400_000;
+  return days >= 0 && days % 7 === 0;
+}
+
+function addBsMonths(date: BsDate, months: number) {
+  const monthIndex = date.year * 12 + date.month - 1 + months;
+  const year = Math.floor(monthIndex / 12);
+  const month = ((monthIndex % 12) + 12) % 12 + 1;
+  let lastDay = 0;
+  for (let day = 1; day <= 32; day += 1) {
+    try {
+      new DateConverter(dateKey({ year, month, day })).toAd();
+      lastDay = day;
+    } catch {
+      break;
+    }
+  }
+  if (!lastDay) throw new ConvexError("Could not extend through that BS month.");
+  return { year, month, day: Math.min(date.day, lastDay) };
+}
+
+function validateTask(
+  title: string,
+  startDate: string,
+  frequency: Frequency,
+  endDate: string | undefined,
+  priority: Priority,
+) {
   const cleanTitle = title.trim();
   if (!cleanTitle || cleanTitle.length > 120) {
     throw new ConvexError("Task names must be between 1 and 120 characters.");
   }
-  if (!Number.isInteger(bsDay) || bsDay < 1 || bsDay > 32) {
-    throw new ConvexError("Choose a valid Bikram Sambat day from 1 to 32.");
+  const start = parseBsDate(startDate);
+  if (endDate) {
+    const end = parseBsDate(endDate);
+    if (compareDates(end, start) < 0) {
+      throw new ConvexError("The repeat-until date must be on or after the start date.");
+    }
   }
-  return cleanTitle;
+  if (frequency === "once" && endDate) {
+    throw new ConvexError("One-time tasks do not need an end date.");
+  }
+  if (priority !== "normal" && priority !== "high") {
+    throw new ConvexError("Choose a valid task priority.");
+  }
+  return { title: cleanTitle, start, endDate };
 }
 
 export const list = query({
@@ -45,15 +155,36 @@ export const listCompletions = query({
 });
 
 export const create = mutation({
-  args: { title: v.string(), bsDay: v.number() },
+  args: {
+    title: v.string(),
+    startDate: v.string(),
+    frequency: v.union(
+      v.literal("once"),
+      v.literal("weekly"),
+      v.literal("monthly"),
+      v.literal("yearly"),
+    ),
+    endDate: v.optional(v.string()),
+    priority: v.union(v.literal("normal"), v.literal("high")),
+  },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
-    const title = validateTask(args.title, args.bsDay);
+    const validated = validateTask(
+      args.title,
+      args.startDate,
+      args.frequency,
+      args.endDate,
+      args.priority,
+    );
     const now = Date.now();
     return await ctx.db.insert("tasks", {
       ownerId: user._id,
-      title,
-      bsDay: args.bsDay,
+      title: validated.title,
+      bsDay: validated.start.day,
+      startDate: args.startDate,
+      frequency: args.frequency,
+      endDate: validated.endDate,
+      priority: args.priority,
       createdAt: now,
       updatedAt: now,
     });
@@ -61,18 +192,65 @@ export const create = mutation({
 });
 
 export const update = mutation({
-  args: { taskId: v.id("tasks"), title: v.string(), bsDay: v.number() },
+  args: {
+    taskId: v.id("tasks"),
+    title: v.string(),
+    startDate: v.string(),
+    frequency: v.union(
+      v.literal("once"),
+      v.literal("weekly"),
+      v.literal("monthly"),
+      v.literal("yearly"),
+    ),
+    endDate: v.optional(v.string()),
+    priority: v.union(v.literal("normal"), v.literal("high")),
+  },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const task = await ctx.db.get(args.taskId);
     if (!task || task.ownerId !== user._id) {
       throw new ConvexError("Task not found.");
     }
+    const validated = validateTask(
+      args.title,
+      args.startDate,
+      args.frequency,
+      args.endDate,
+      args.priority,
+    );
     await ctx.db.patch(args.taskId, {
-      title: validateTask(args.title, args.bsDay),
-      bsDay: args.bsDay,
+      title: validated.title,
+      bsDay: validated.start.day,
+      startDate: args.startDate,
+      frequency: args.frequency,
+      endDate: validated.endDate,
+      priority: args.priority,
       updatedAt: Date.now(),
     });
+  },
+});
+
+export const extend = mutation({
+  args: {
+    taskId: v.id("tasks"),
+    months: v.union(v.literal(1), v.literal(3), v.literal(6), v.literal(12)),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const task = await ctx.db.get(args.taskId);
+    if (!task || task.ownerId !== user._id) {
+      throw new ConvexError("Task not found.");
+    }
+    if (!task.endDate || (task.frequency ?? "monthly") === "once") {
+      throw new ConvexError("This task does not have a repeat-until date to extend.");
+    }
+    const end = parseBsDate(task.endDate);
+    const extended = addBsMonths(end, args.months);
+    await ctx.db.patch(args.taskId, {
+      endDate: dateKey(extended),
+      updatedAt: Date.now(),
+    });
+    return dateKey(extended);
   },
 });
 
@@ -101,8 +279,9 @@ export const toggleCompletion = mutation({
     if (!task || task.ownerId !== user._id) {
       throw new ConvexError("Task not found.");
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(args.bsDate)) {
-      throw new ConvexError("Choose a valid occurrence date.");
+    const occurrence = parseBsDate(args.bsDate);
+    if (!isOccurrence(task, occurrence)) {
+      throw new ConvexError("That date is not an occurrence of this task.");
     }
     const existing = await ctx.db
       .query("taskCompletions")
