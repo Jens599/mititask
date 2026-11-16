@@ -408,86 +408,82 @@ export function BsMonthCalendar() {
 
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-stretch">
       <div className="order-1 min-h-0 min-w-0 border border-border bg-card lg:order-2 lg:col-start-2 lg:row-start-1">
-        <table className="w-full table-fixed border-collapse" aria-label={`${BS_MONTHS[viewMonth.month - 1]} ${viewMonth.year} Bikram Sambat calendar`}>
-          <thead>
-            <tr>
-              {WEEKDAYS.map((weekday) => (
-                <th
-                  key={weekday}
-                  scope="col"
-                  className="h-10 border-b border-r border-border bg-background/60 px-1 py-2 text-center font-mono text-[10px] font-normal tracking-wider text-muted-foreground uppercase last:border-r-0 sm:text-xs"
-                >
-                  <span className="sm:hidden">{weekday.slice(0, 3)}</span>
-                  <span className="hidden sm:inline">{weekday}</span>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {weeks.map((week, weekIndex) => (
-              <tr key={`week-${weekIndex}`}>
-                {week.map((cell, dayIndex) => {
-                  if (!cell) {
-                    return <td key={`blank-${weekIndex}-${dayIndex}`} aria-hidden="true" style={{ height: `clamp(4rem, calc((100dvh - 17rem) / ${weeks.length}), 7rem)` }} className="border-b border-r border-border bg-background/30 last:border-r-0" />;
-                  }
-                  const entryCount = cell.tasks.length + cell.events.length;
-                  const visibleTasks = cell.tasks.slice(0, cell.tasks.length > 0 && cell.events.length > 0 ? 1 : 2);
-                  const visibleEvents = cell.events.slice(0, cell.tasks.length > 0 && cell.events.length > 0 ? 1 : 2);
-                  const moreCount = entryCount - visibleTasks.length - visibleEvents.length;
-                  return (
-                    <td
-                      key={cell.bsKey}
-                      style={{ height: `clamp(4rem, calc((100dvh - 17rem) / ${weeks.length}), 7rem)` }}
-                      className={`border-b border-r border-border p-0 align-top last:border-r-0 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}
-                    >
-                      <button
-                        type="button"
-                        aria-label={`Select BS ${BS_MONTHS[cell.bsDate.month - 1]} ${cell.bsDate.day}, ${cell.bsDate.year}; Gregorian ${cell.gregorianKey}; ${cell.tasks.length} reminders and ${cell.events.length} Google events`}
-                        aria-pressed={cell.isSelected}
-                        onClick={() => {
-                          setSelectedDateValue(cell.bsKey);
-                        }}
-                        className={`flex h-full min-h-16 w-full flex-col p-1 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:p-1.5 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
-                      >
-                        <span className="flex items-center justify-between gap-1">
-                          <span className={`grid size-7 place-items-center rounded-full font-mono text-sm ${cell.isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground"}`}>
-                            {cell.bsDate.day}
-                          </span>
-                          <span className="font-mono text-[9px] text-muted-foreground sm:text-[10px]">
-                            {pad(cell.gregorian.month)}/{pad(cell.gregorian.date)}
-                          </span>
-                        </span>
-                        {entryCount > 0 ? (
-                          <span className="mt-auto hidden w-full space-y-1 overflow-hidden pt-1 sm:block" aria-hidden="true">
-                            {visibleTasks.map((task) => (
-                              <span key={task._id} className={`flex min-w-0 items-center gap-1 truncate rounded-sm border-l-2 px-1.5 py-1 font-sans text-[10px] font-medium leading-4 ${completionKeys.has(`${task._id}:${cell.bsKey}`) ? "border-muted-foreground bg-muted text-foreground/80 line-through" : "border-primary bg-primary text-primary-foreground"}`}>
-                                <MoonStar aria-hidden="true" className="size-3 shrink-0" />
-                                <span className="truncate">{task.title}</span>
-                              </span>
-                            ))}
-                            {visibleEvents.map((event) => (
-                              <span key={event.id} className="flex min-w-0 items-center gap-1.5 truncate rounded-sm border-l-2 px-1.5 py-1 font-sans text-[10px] font-medium leading-4 text-foreground" style={{ borderColor: event.calendarColor ?? "var(--accent)", backgroundColor: `color-mix(in srgb, ${event.calendarColor ?? "#9c8ac7"} 46%, #101317)` }} title={`${event.calendarName}: ${event.title}`}>
-                                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: event.calendarColor ?? "var(--accent)" }} />
-                                <span className="truncate">{event.title}</span>
-                              </span>
-                            ))}
-                            {moreCount > 0 ? <span className="block font-mono text-[9px] font-medium text-primary">+{moreCount} more in agenda</span> : null}
-                          </span>
-                        ) : null}
-                        {entryCount > 0 ? (
-                          <span className="mt-auto flex items-center gap-2 pt-1 sm:hidden" aria-hidden="true">
-                            {cell.tasks.length > 0 ? <span className="flex items-center gap-1"><span className="size-1.5 bg-primary" /><span className="font-mono text-[9px] text-muted-foreground">{cell.tasks.length}</span></span> : null}
-                            {cell.events.length > 0 ? <span className="flex items-center gap-1"><span className="size-1.5 bg-accent" /><span className="font-mono text-[9px] text-muted-foreground">{cell.events.length}</span></span> : null}
-                          </span>
-                        ) : null}
-                      </button>
-                    </td>
-                  );
-                })}
-              </tr>
+        <div
+          role="table"
+          aria-label={`${BS_MONTHS[viewMonth.month - 1]} ${viewMonth.year} Bikram Sambat calendar`}
+          className="grid h-full min-h-0 grid-cols-7"
+          style={{ gridTemplateRows: `2.5rem repeat(${weeks.length}, minmax(0, 1fr))` }}
+        >
+          <div role="row" className="contents">
+            {WEEKDAYS.map((weekday, index) => (
+              <div
+                key={weekday}
+                role="columnheader"
+                className={`flex min-w-0 items-center justify-center border-b border-r border-border bg-background/60 px-1 font-mono text-[10px] font-normal tracking-wider text-muted-foreground uppercase sm:text-xs ${index === 6 ? "border-r-0" : ""}`}
+              >
+                <span className="sm:hidden">{weekday.slice(0, 3)}</span>
+                <span className="hidden sm:inline">{weekday}</span>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+          {weeks.map((week, weekIndex) => (
+            <div key={`week-${weekIndex}`} role="row" className="contents">
+              {week.map((cell, dayIndex) => {
+                const border = `${dayIndex === 6 ? "" : "border-r"} border-b border-border`;
+                if (!cell) {
+                  return <div key={`blank-${weekIndex}-${dayIndex}`} role="cell" aria-hidden="true" className={`${border} bg-background/30`} />;
+                }
+                const entryCount = cell.tasks.length + cell.events.length;
+                const visibleTasks = cell.tasks.slice(0, cell.tasks.length > 0 && cell.events.length > 0 ? 1 : 2);
+                const visibleEvents = cell.events.slice(0, cell.tasks.length > 0 && cell.events.length > 0 ? 1 : 2);
+                const moreCount = entryCount - visibleTasks.length - visibleEvents.length;
+                return (
+                  <div key={cell.bsKey} role="cell" className={`${border} min-h-0 min-w-0 p-0 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}>
+                    <button
+                      type="button"
+                      aria-label={`Select BS ${BS_MONTHS[cell.bsDate.month - 1]} ${cell.bsDate.day}, ${cell.bsDate.year}; Gregorian ${cell.gregorianKey}; ${cell.tasks.length} reminders and ${cell.events.length} Google events`}
+                      aria-pressed={cell.isSelected}
+                      onClick={() => setSelectedDateValue(cell.bsKey)}
+                      className={`flex h-full min-h-0 w-full flex-col overflow-hidden p-1 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:p-1.5 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
+                    >
+                      <span className="flex shrink-0 items-center justify-between gap-1">
+                        <span className={`grid size-7 place-items-center rounded-full font-mono text-sm ${cell.isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground"}`}>
+                          {cell.bsDate.day}
+                        </span>
+                        <span className="font-mono text-[9px] text-muted-foreground sm:text-[10px]">
+                          {pad(cell.gregorian.month)}/{pad(cell.gregorian.date)}
+                        </span>
+                      </span>
+                      {entryCount > 0 ? (
+                        <span className="mt-auto hidden w-full space-y-1 overflow-hidden pt-1 sm:block" aria-hidden="true">
+                          {visibleTasks.map((task) => (
+                            <span key={task._id} className={`flex min-w-0 items-center gap-1 truncate rounded-sm border-l-2 px-1.5 py-1 font-sans text-[10px] font-medium leading-4 ${completionKeys.has(`${task._id}:${cell.bsKey}`) ? "border-muted-foreground bg-muted text-foreground/80 line-through" : "border-primary bg-primary text-primary-foreground"}`}>
+                              <MoonStar aria-hidden="true" className="size-3 shrink-0" />
+                              <span className="truncate">{task.title}</span>
+                            </span>
+                          ))}
+                          {visibleEvents.map((event) => (
+                            <span key={event.id} className="flex min-w-0 items-center gap-1.5 truncate rounded-sm border-l-2 px-1.5 py-1 font-sans text-[10px] font-medium leading-4 text-foreground" style={{ borderColor: event.calendarColor ?? "var(--accent)", backgroundColor: `color-mix(in srgb, ${event.calendarColor ?? "#9c8ac7"} 46%, #101317)` }} title={`${event.calendarName}: ${event.title}`}>
+                              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: event.calendarColor ?? "var(--accent)" }} />
+                              <span className="truncate">{event.title}</span>
+                            </span>
+                          ))}
+                          {moreCount > 0 ? <span className="block font-mono text-[9px] font-medium text-primary">+{moreCount} more in agenda</span> : null}
+                        </span>
+                      ) : null}
+                      {entryCount > 0 ? (
+                        <span className="mt-auto flex items-center gap-2 pt-1 sm:hidden" aria-hidden="true">
+                          {cell.tasks.length > 0 ? <span className="flex items-center gap-1"><span className="size-1.5 bg-primary" /><span className="font-mono text-[9px] text-muted-foreground">{cell.tasks.length}</span></span> : null}
+                          {cell.events.length > 0 ? <span className="flex items-center gap-1"><span className="size-1.5 bg-accent" /><span className="font-mono text-[9px] text-muted-foreground">{cell.events.length}</span></span> : null}
+                        </span>
+                      ) : null}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
 
       <aside
