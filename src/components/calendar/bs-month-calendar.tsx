@@ -9,6 +9,7 @@ import {
   Check,
   Clock3,
   ExternalLink,
+  MoonStar,
   RefreshCw,
   RotateCcw,
 } from "lucide-react";
@@ -533,10 +534,16 @@ export function BsMonthCalendar() {
                         {entryCount > 0 ? (
                           <span className="mt-auto hidden w-full space-y-1 overflow-hidden pt-1 sm:block" aria-hidden="true">
                             {cell.tasks.slice(0, 1).map((task) => (
-                                  <span key={task._id} className={`block truncate rounded-sm border-l-2 px-1.5 py-0.5 font-sans text-[9px] leading-3 ${completionKeys.has(`${task._id}:${cell.bsKey}`) ? "border-muted-foreground bg-muted text-muted-foreground line-through" : "border-primary bg-primary/10 text-foreground"}`}>{task.title}</span>
+                              <span key={task._id} className={`flex min-w-0 items-center gap-1 truncate rounded-sm border-l-2 px-1.5 py-1 font-sans text-[10px] font-medium leading-4 ${completionKeys.has(`${task._id}:${cell.bsKey}`) ? "border-muted-foreground bg-muted text-foreground/80 line-through" : "border-primary bg-primary text-primary-foreground"}`}>
+                                <MoonStar aria-hidden="true" className="size-3 shrink-0" />
+                                <span className="truncate">{task.title}</span>
+                              </span>
                             ))}
                             {cell.events.slice(0, 2).map((event) => (
-                              <span key={event.id} className="block truncate rounded-sm border-l-2 px-1.5 py-0.5 font-sans text-[9px] leading-3 text-foreground" style={{ borderColor: event.calendarColor ?? "var(--accent)", backgroundColor: event.calendarColor ? `color-mix(in srgb, ${event.calendarColor} 18%, transparent)` : "var(--accent)" }} title={`${event.calendarName}: ${event.title}`}>{event.title}</span>
+                              <span key={event.id} className="flex min-w-0 items-center gap-1.5 truncate rounded-sm border-l-2 px-1.5 py-1 font-sans text-[10px] font-medium leading-4 text-foreground" style={{ borderColor: event.calendarColor ?? "var(--accent)", backgroundColor: `color-mix(in srgb, ${event.calendarColor ?? "#9c8ac7"} 46%, #101317)` }} title={`${event.calendarName}: ${event.title}`}>
+                                <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: event.calendarColor ?? "var(--accent)" }} />
+                                <span className="truncate">{event.title}</span>
+                              </span>
                             ))}
                             {entryCount > 3 ? <span className="block font-mono text-[8px] text-muted-foreground">+{entryCount - 3} more</span> : null}
                           </span>
