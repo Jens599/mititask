@@ -41,6 +41,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
   const [priority, setPriority] = useState<TaskPriority>("normal");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [savedTaskId, setSavedTaskId] = useState<string | null>(null);
   const start = parseBsDateKey(startValue);
   const endValue = (() => {
     if (frequency === "once" || !start) return undefined;
@@ -73,12 +74,29 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
     }
     setPending(true);
     setError("");
+    let createdTaskId: string | null = null;
     try {
-      await createTask({ title, startDate: startValue, frequency, endDate: endValue, priority });
+      const taskId = await createTask({ title, startDate: startValue, frequency, endDate: endValue, priority });
+      createdTaskId = String(taskId);
+      setSavedTaskId(String(taskId));
+      const response = await fetch("/api/google/calendar/tasks", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ taskId, title, startDate: startValue, endDate: endValue, frequency }),
+      });
+      const syncResult = await response.json() as { error?: string; connected?: boolean };
+      if (!response.ok) {
+        setError(`Task saved, but Google Calendar sync failed: ${syncResult.error ?? "try again from Integrations."}`);
+        setPending(false);
+        return;
+      }
       router.replace("/dashboard");
       router.refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The task could not be saved. Check the details and try again.");
+      setError(createdTaskId
+        ? `Task saved, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "try again from Integrations."}`
+        : cause instanceof Error ? cause.message : "The task could not be saved. Check the details and try again.");
       setPending(false);
     }
   }
@@ -137,8 +155,11 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
             <input required value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} pattern="\d{4}-\d{2}-\d{2}" placeholder="2083-04-15" className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground" />
           </label> : null}
         </fieldset> : null}
+        <p className="border-l-2 border-primary/50 pl-3 text-xs leading-5 text-muted-foreground">
+          When Google Calendar is connected, this task’s scheduled occurrences sync automatically. Editing updates its events; deleting the task removes them.
+        </p>
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6"><Button type="submit" disabled={pending || !start} size="lg" className="h-11 px-5">{pending ? "Saving…" : "Save task"}</Button><Link href="/dashboard" className="text-sm text-muted-foreground hover:text-foreground">Cancel</Link></div>
+        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6"><Button type="submit" disabled={pending || !start || Boolean(savedTaskId)} size="lg" className="h-11 px-5">{pending ? "Saving…" : savedTaskId ? "Task saved" : "Save task"}</Button>{savedTaskId ? <Link href="/dashboard" className="text-sm text-primary hover:underline">Continue to tasks</Link> : <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-foreground">Cancel</Link>}</div>
       </form>
     </section>
   );

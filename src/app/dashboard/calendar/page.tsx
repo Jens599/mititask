@@ -34,8 +34,8 @@ export default function CalendarPage() {
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
         <p className="text-xs leading-5 text-muted-foreground">
-          MitiTask reminders are yours to complete. Google events are shown
-          read-only.
+          MitiTask occurrences sync automatically when Google Calendar is
+          connected. Imported Google events remain read-only.
         </p>
         <p className="font-mono text-[9px] tracking-[0.16em] text-muted-foreground uppercase">
           Bikram Sambat · Kathmandu time

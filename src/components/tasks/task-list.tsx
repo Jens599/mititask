@@ -9,6 +9,7 @@ import { ArrowRight, Check, Pencil, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   bsDateKey,
+  endDateForBsDuration,
   getKathmanduBsDateSnapshot,
   getServerBsDateSnapshot,
   parseBsDateKey,
@@ -20,6 +21,23 @@ import {
 } from "@/lib/bs-dates";
 
 const MONTHS = ["Baishakh", "Jestha", "Ashadh", "Shrawan", "Bhadra", "Ashwin", "Kartik", "Mangsir", "Poush", "Magh", "Falgun", "Chaitra"];
+
+async function syncTaskCalendar(task: {
+  taskId: string;
+  title: string;
+  startDate: string;
+  endDate?: string;
+  frequency: TaskFrequency;
+}) {
+  const response = await fetch("/api/google/calendar/tasks", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(task),
+  });
+  const result = await response.json() as { error?: string };
+  if (!response.ok) throw new Error(result.error ?? "Google Calendar sync failed.");
+}
 
 export function TaskList() {
   const tasks = useQuery(api.tasks.list, {});
@@ -39,7 +57,19 @@ export function TaskList() {
 
   async function handleDelete(taskId: Id<"tasks">) {
     setError("");
-    try { await removeTask({ taskId }); } catch { setError("That task could not be deleted. Please try again."); }
+    try {
+      const response = await fetch("/api/google/calendar/tasks", {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ taskId }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Google Calendar cleanup failed.");
+      await removeTask({ taskId });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The task could not be deleted.");
+    }
   }
 
   return (
@@ -50,6 +80,17 @@ export function TaskList() {
           {editingId === task._id ? <TaskEditor task={task} onCancel={() => setEditingId(null)} onSave={async (values) => {
             await updateTask({ taskId: task._id, ...values });
             setEditingId(null);
+            try {
+              await syncTaskCalendar({
+                taskId: String(task._id),
+                title: values.title,
+                startDate: values.startDate,
+                endDate: values.endDate,
+                frequency: values.frequency,
+              });
+            } catch (cause) {
+              setError(`Task updated, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again."}`);
+            }
           }} /> : <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
             <div className="min-w-0">
               <p className="font-mono text-[10px] tracking-[0.18em] text-primary uppercase">
@@ -96,9 +137,12 @@ function TaskEditor({ task, onCancel, onSave }: {
   onSave: (values: { title: string; startDate: string; endDate?: string; frequency: TaskFrequency; priority: TaskPriority }) => Promise<void>;
 }) {
   const [title, setTitle] = useState(task.title);
-  const [startDate, setStartDate] = useState(task.startDate ?? getKathmanduBsDateSnapshot());
-  const [endDate, setEndDate] = useState(task.endDate ?? "");
   const [frequency, setFrequency] = useState<TaskFrequency>(task.frequency ?? "monthly");
+  const [startDate, setStartDate] = useState(task.startDate ?? getKathmanduBsDateSnapshot());
+  const [endDate, setEndDate] = useState(task.endDate ?? (frequency === "once" ? "" : (() => {
+    const start = parseBsDateKey(task.startDate ?? getKathmanduBsDateSnapshot());
+    return start ? bsDateKey(endDateForBsDuration(start, 12)) : "";
+  })()));
   const [priority, setPriority] = useState<TaskPriority>(task.priority ?? "normal");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -110,7 +154,7 @@ function TaskEditor({ task, onCancel, onSave }: {
     <label className="space-y-2 text-sm">Task name<input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} className="h-10 w-full border border-input bg-background px-3" /></label>
     <label className="space-y-2 text-sm">First BS date (YYYY-MM-DD)<input required pattern="\d{4}-\d{2}-\d{2}" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-10 w-full border border-input bg-background px-3" /></label>
     <label className="space-y-2 text-sm">Repeat<select value={frequency} onChange={(e) => setFrequency(e.target.value as TaskFrequency)} className="h-10 w-full border border-input bg-background px-3"><option value="once">One time</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
-    {frequency !== "once" ? <label className="space-y-2 text-sm">Repeat until (BS YYYY-MM-DD)<input value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-10 w-full border border-input bg-background px-3" /></label> : null}
+    {frequency !== "once" ? <label className="space-y-2 text-sm">Repeat until (BS YYYY-MM-DD)<input required pattern="\d{4}-\d{2}-\d{2}" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-10 w-full border border-input bg-background px-3" /></label> : null}
     <label className="space-y-2 text-sm">Priority<select value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)} className="h-10 w-full border border-input bg-background px-3"><option value="normal">Normal</option><option value="high">High</option></select></label>
     <div className="flex items-end gap-2"><Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button><Button type="button" variant="ghost" onClick={onCancel}><X aria-hidden="true" className="size-4" /> Cancel</Button></div>
     {error ? <p role="alert" className="text-sm text-destructive sm:col-span-2">{error}</p> : null}

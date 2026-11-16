@@ -161,7 +161,6 @@ export function BsMonthCalendar() {
   const [retryCount, setRetryCount] = useState(0);
   const [completionPending, setCompletionPending] = useState<string | null>(null);
   const [completionError, setCompletionError] = useState("");
-  const [calendarSyncState, setCalendarSyncState] = useState<{ key: string; message: string } | null>(null);
   const [navigationError, setNavigationError] = useState("");
 
   const tasks = useQuery(api.tasks.list, {});
@@ -364,24 +363,6 @@ export function BsMonthCalendar() {
       setCompletionError("That reminder could not be updated. Please try again.");
     } finally {
       setCompletionPending(null);
-    }
-  }
-
-  async function syncOccurrence(taskId: Id<"tasks">, title: string, dateKey: string) {
-    const key = `${taskId}:${dateKey}`;
-    setCalendarSyncState({ key, message: "Syncing…" });
-    try {
-      const response = await fetch("/api/google/calendar/tasks", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ taskId, title, bsDate: dateKey }),
-      });
-      const result = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(result.error ?? "Could not sync to Google Calendar.");
-      setCalendarSyncState({ key, message: "Synced to Google Calendar" });
-    } catch (error) {
-      setCalendarSyncState({ key, message: error instanceof Error ? error.message : "Calendar sync failed." });
     }
   }
 
@@ -700,12 +681,6 @@ export function BsMonthCalendar() {
                               ? <><RotateCcw aria-hidden="true" /> Reopen</>
                               : <><Check aria-hidden="true" /> Complete</>}
                         </Button>
-                        <div className="mt-1 text-right">
-                          <button type="button" disabled={calendarSyncState?.key === pendingKey && calendarSyncState.message === "Syncing…"} onClick={() => void syncOccurrence(task._id, task.title, selectedDateKey)} className="font-mono text-[9px] text-primary underline-offset-4 hover:underline disabled:opacity-50">
-                            {calendarSyncState?.key === pendingKey && calendarSyncState.message === "Syncing…" ? "Syncing…" : "Sync to Google"}
-                          </button>
-                          {calendarSyncState?.key === pendingKey && calendarSyncState.message !== "Syncing…" ? <p role="status" className={`mt-1 max-w-40 text-[9px] ${calendarSyncState.message.startsWith("Synced") ? "text-muted-foreground" : "text-destructive"}`}>{calendarSyncState.message}</p> : null}
-                        </div>
                       </li>
                     );
                   })}

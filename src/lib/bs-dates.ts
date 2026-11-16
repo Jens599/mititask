@@ -207,6 +207,66 @@ export function upcomingTaskOccurrences(
   return results;
 }
 
+/** Enumerate a finite schedule for syncing its occurrences to an external calendar. */
+export function listTaskOccurrences(
+  task: TaskSchedule & { startDate: string; endDate?: string },
+  limit = 500,
+): BsDate[] {
+  const start = parseBsDateKey(task.startDate);
+  const end = task.endDate ? parseBsDateKey(task.endDate) : null;
+  if (!start) throw new Error("Task schedule has an invalid start date.");
+  if (taskFrequency(task) === "once") return [start];
+  if (!end) throw new Error("Repeating tasks need an end date before calendar sync.");
+  if (compareBsDates(end, start) < 0) throw new Error("Task end date precedes its start date.");
+
+  const result: BsDate[] = [];
+  const add = (date: BsDate) => {
+    if (result.length >= limit) {
+      throw new Error(`This schedule has more than ${limit} occurrences; shorten its end date before syncing.`);
+    }
+    result.push(date);
+  };
+
+  if (taskFrequency(task) === "weekly") {
+    const firstAd = toGregorian(start);
+    const lastAd = toGregorian(end);
+    const lastUtc = Date.UTC(lastAd.year, lastAd.month - 1, lastAd.day);
+    for (let currentUtc = Date.UTC(firstAd.year, firstAd.month - 1, firstAd.day); currentUtc <= lastUtc; currentUtc += 7 * 86_400_000) {
+      const date = new Date(currentUtc);
+      add(toBsDate({ year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() }));
+    }
+    return result;
+  }
+
+  if (taskFrequency(task) === "yearly") {
+    for (let year = start.year; year <= end.year; year += 1) {
+      const date = { year, month: start.month, day: start.day };
+      if (isValidBsDate(date) && compareBsDates(date, end) <= 0) add(date);
+    }
+    return result;
+  }
+
+  let year = start.year;
+  let month = start.month;
+  while (year < end.year || (year === end.year && month <= end.month)) {
+    try {
+      if (start.day <= bsMonthLength(year, month)) {
+        const date = { year, month, day: start.day };
+        if (compareBsDates(date, end) <= 0) add(date);
+      }
+    } catch {
+      // Let the converter's supported range bound the schedule naturally.
+      break;
+    }
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+  }
+  return result;
+}
+
 export function parseBsDateKey(value: string): BsDate | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return null;
