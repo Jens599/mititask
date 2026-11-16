@@ -361,7 +361,7 @@ export function BsMonthCalendar() {
 
   return (
     <section aria-label="Bikram Sambat calendar" className="space-y-4">
-      <div className="flex flex-col gap-4 border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <div className="flex flex-col gap-3 border border-border bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="min-w-40 font-sans text-2xl font-normal tracking-tight text-foreground">
             {BS_MONTHS[viewMonth.month - 1]} {viewMonth.year}
@@ -406,7 +406,7 @@ export function BsMonthCalendar() {
         </p>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
+      <div className="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
       <div className="order-1 min-w-0 border border-border bg-card lg:order-2 lg:col-start-2 lg:row-start-1">
         <table className="w-full table-fixed border-collapse" aria-label={`${BS_MONTHS[viewMonth.month - 1]} ${viewMonth.year} Bikram Sambat calendar`}>
           <thead>
@@ -428,7 +428,7 @@ export function BsMonthCalendar() {
               <tr key={`week-${weekIndex}`}>
                 {week.map((cell, dayIndex) => {
                   if (!cell) {
-                    return <td key={`blank-${weekIndex}-${dayIndex}`} aria-hidden="true" className="h-20 border-b border-r border-border bg-background/30 last:border-r-0 sm:h-28" />;
+                    return <td key={`blank-${weekIndex}-${dayIndex}`} aria-hidden="true" className="h-16 border-b border-r border-border bg-background/30 last:border-r-0 sm:h-20" />;
                   }
                   const entryCount = cell.tasks.length + cell.events.length;
                   const visibleTasks = cell.tasks.slice(0, cell.tasks.length > 0 && cell.events.length > 0 ? 1 : 2);
@@ -437,7 +437,7 @@ export function BsMonthCalendar() {
                   return (
                     <td
                       key={cell.bsKey}
-                      className={`h-20 border-b border-r border-border p-0 align-top last:border-r-0 sm:h-28 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}
+                      className={`h-16 border-b border-r border-border p-0 align-top last:border-r-0 sm:h-20 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}
                     >
                       <button
                         type="button"
@@ -446,7 +446,7 @@ export function BsMonthCalendar() {
                         onClick={() => {
                           setSelectedDateValue(cell.bsKey);
                         }}
-                        className={`flex h-full min-h-20 w-full flex-col p-1.5 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-28 sm:p-2 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
+                        className={`flex h-full min-h-16 w-full flex-col p-1 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-20 sm:p-1.5 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
                       >
                         <span className="flex items-center justify-between gap-1">
                           <span className={`grid size-7 place-items-center rounded-full font-mono text-sm ${cell.isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground"}`}>
@@ -492,7 +492,7 @@ export function BsMonthCalendar() {
 
       <aside
         aria-labelledby="selected-day-title"
-        className="order-2 self-start overflow-y-auto border border-border bg-card lg:sticky lg:top-4 lg:order-1 lg:max-h-[calc(100vh-2rem)] lg:col-start-1 lg:row-start-1"
+        className="order-2 self-start overflow-y-auto border border-border bg-card lg:sticky lg:top-4 lg:order-1 lg:max-h-[calc(100dvh-22rem)] lg:col-start-1 lg:row-start-1"
       >
         <header className="border-b border-border bg-background p-4 sm:p-5">
           <div className="flex items-start justify-between gap-4">

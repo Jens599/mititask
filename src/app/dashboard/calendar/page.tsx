@@ -9,12 +9,12 @@ export const metadata: Metadata = {
 export default function CalendarPage() {
   return (
     <section className="w-full min-w-0 max-w-[1700px]">
-      <header className="mb-5 flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <header className="mb-4 flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[9px] tracking-[0.2em] text-primary uppercase">
             Plan by Bikram Sambat
           </p>
-          <h1 className="mt-1 font-serif text-4xl tracking-tight sm:text-5xl">
+          <h1 className="mt-1 font-serif text-4xl tracking-tight">
             Calendar
           </h1>
           <p className="mt-1 max-w-xl text-sm leading-5 text-muted-foreground">
