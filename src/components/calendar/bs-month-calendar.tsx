@@ -41,7 +41,6 @@ const BS_MONTHS = [
   "Chaitra",
 ];
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const YEARS = Array.from({ length: 125 }, (_, index) => String(1975 + index));
 
 type BsMonth = { year: number; month: number };
 type BsDate = BsMonth & { day: number };
@@ -397,17 +396,9 @@ export function BsMonthCalendar() {
             </Button>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-          <label className="sr-only" htmlFor="bs-calendar-month">Choose BS month</label>
-          <select id="bs-calendar-month" value={viewMonth.month} onChange={(event) => changeMonth({ year: viewMonth.year, month: Number(event.target.value) })} className="h-9 rounded-full border border-border bg-background px-3 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-            {BS_MONTHS.map((month, index) => <option key={month} value={index + 1}>{month}</option>)}
-          </select>
-          <label className="sr-only" htmlFor="bs-calendar-year">Choose BS year</label>
-          <select id="bs-calendar-year" value={viewMonth.year} onChange={(event) => changeMonth({ year: Number(event.target.value), month: viewMonth.month })} className="h-9 rounded-full border border-border bg-background px-3 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-            {YEARS.map((year) => <option key={year} value={year}>{year}</option>)}
-          </select>
-          <span className="hidden border-l border-border pl-3 font-mono text-[9px] tracking-wider text-muted-foreground uppercase sm:inline">{monthLength} days · Kathmandu</span>
-        </div>
+        <p className="hidden font-mono text-[9px] tracking-[0.14em] text-muted-foreground uppercase sm:block">
+          {monthLength} days <span className="mx-1 text-border">·</span> Kathmandu time
+        </p>
       </div>
       {navigationError ? (
         <p role="alert" className="border border-destructive/40 px-4 py-3 text-sm text-destructive">
@@ -569,15 +560,15 @@ export function BsMonthCalendar() {
 
       <aside
         aria-labelledby="selected-day-title"
-        className="self-start overflow-hidden border border-border border-t-2 border-t-primary bg-card lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1"
+        className="self-start overflow-y-auto border border-border bg-card lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:col-start-2 lg:row-start-1"
       >
-        <header className="border-b border-border bg-background px-5 py-5">
+        <header className="border-b border-border bg-background p-4 sm:p-5">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="font-mono text-[9px] tracking-[0.2em] text-primary uppercase">
-                Day agenda
+              <p className="font-mono text-[9px] tracking-[0.18em] text-primary uppercase">
+                Selected day
               </p>
-              <h2 id="selected-day-title" className="mt-2 font-serif text-2xl leading-tight">
+              <h2 id="selected-day-title" className="mt-1.5 font-serif text-2xl leading-tight sm:text-3xl">
                 {selectedDate
                   ? `${BS_MONTHS[selectedDate.month - 1]} ${selectedDate.day}`
                   : "Choose a date"}
@@ -587,70 +578,77 @@ export function BsMonthCalendar() {
               </p>
             </div>
             {selectedDate ? (
-              <div className="grid size-14 shrink-0 place-items-center border border-primary/40 bg-primary/5">
+              <div className="grid size-12 shrink-0 place-items-center border border-primary/50 bg-primary/10">
                 <span className="font-mono text-2xl leading-none text-primary">{selectedDate.day}</span>
               </div>
             ) : null}
           </div>
-          <p className="mt-4 border-t border-dashed border-border pt-3 text-xs text-muted-foreground">
+          <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
             {selectedGregorian
               ? `${selectedWeekday} · ${new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" }).format(new Date(Date.UTC(selectedGregorian.year, selectedGregorian.month - 1, selectedGregorian.date)))}`
               : "Select a date to view its agenda."}
           </p>
         </header>
 
-          <div className="space-y-5 px-5 py-4">
+          <div className="space-y-5 p-4 sm:p-5">
             <section aria-labelledby="mititask-day-heading">
-              <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
-                <h3 id="mititask-day-heading" className="flex items-center gap-2 font-mono text-[10px] tracking-[0.14em] uppercase">
-                  <span aria-hidden="true" className="size-1.5 bg-primary" />
-                  MitiTask
-                  {selectedTasks.length > 0 ? <span className="text-muted-foreground">· {selectedTasks.length}</span> : null}
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h3 id="mititask-day-heading" className="flex items-center gap-2 text-sm font-medium">
+                  <span aria-hidden="true" className="grid size-6 place-items-center bg-primary text-primary-foreground"><MoonStar className="size-3" /></span>
+                  My tasks
                 </h3>
-                {tasks === undefined ? <span role="status" className="text-[10px] text-muted-foreground">Loading…</span> : null}
+                <span className="font-mono text-[10px] text-muted-foreground">{tasks === undefined ? "…" : selectedTasks.length}</span>
+              </div>
+              <div className="mb-3 flex items-center justify-between border-b border-border pb-2">
+                <p className="text-[11px] text-muted-foreground">Your scheduled work</p>
                 {showTasks && tasks !== undefined ? (
-                <Link href={`/dashboard/tasks/new?date=${encodeURIComponent(selectedDateKey)}`} className="font-mono text-[9px] tracking-wider text-primary uppercase underline-offset-4 hover:underline">
-                    + Add
+                  <Link href={`/dashboard/tasks/new?date=${encodeURIComponent(selectedDateKey)}`} className="font-mono text-[9px] tracking-wider text-primary uppercase underline-offset-4 hover:underline">
+                    Add task
                   </Link>
                 ) : null}
               </div>
-              {completionError ? <p role="alert" className="mt-3 text-sm text-destructive">{completionError}</p> : null}
+              {completionError ? <p role="alert" className="mb-2 border border-destructive/40 px-3 py-2 text-xs text-destructive">{completionError}</p> : null}
               {!showTasks ? (
-                <p className="py-4 text-xs leading-5 text-muted-foreground">Reminders are hidden by the source filter.</p>
+                <p className="border border-border bg-background/50 px-3 py-4 text-xs text-muted-foreground">Tasks are hidden. Turn on MitiTask above to see them.</p>
               ) : tasks === undefined ? null : selectedTasks.length === 0 ? (
-                <div className="py-4">
-                  <p className="text-xs text-muted-foreground">Nothing planned for this date.</p>
-                  <Link href={`/dashboard/tasks/new?date=${encodeURIComponent(selectedDateKey)}`} className="mt-2 inline-block text-xs text-primary underline-offset-4 hover:underline">
-                    Create a recurring reminder
+                <div className="border border-dashed border-border bg-background/40 px-3 py-4">
+                  <p className="text-xs font-medium text-foreground">Nothing planned yet</p>
+                  <p className="mt-1 text-[11px] leading-4 text-muted-foreground">Add a task for this Bikram Sambat date.</p>
+                  <Link href={`/dashboard/tasks/new?date=${encodeURIComponent(selectedDateKey)}`} className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline">
+                    Add a task <ArrowRight aria-hidden="true" className="size-3" />
                   </Link>
                 </div>
               ) : (
-                <ul className="divide-y divide-border">
+                <ul className="space-y-2">
                   {selectedTasks.map((task) => {
                     const complete = completionKeys.has(`${task._id}:${selectedDateKey}`);
                     const pendingKey = `${task._id}:${selectedDateKey}`;
                     return (
-                      <li key={task._id} className="flex items-center justify-between gap-3 py-3">
-                        <div className="min-w-0">
-                          <p className={`truncate text-[13px] ${complete ? "text-muted-foreground line-through" : "text-foreground"}`}>{task.title}</p>
-                          <p className="mt-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
-                            {(task.frequency ?? "monthly")} · {task.priority === "high" ? "High priority · " : ""}{complete ? "Done" : "Open"}
-                          </p>
+                      <li key={task._id} className={`border border-border p-3 ${complete ? "bg-background/40" : "bg-background/80"}`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className={`break-words text-sm font-medium ${complete ? "text-muted-foreground line-through" : "text-foreground"}`}>{task.title}</p>
+                            <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
+                              <span>{task.frequency ?? "monthly"}</span>
+                              {task.priority === "high" ? <span className="text-primary">High priority</span> : null}
+                              <span>{complete ? "Complete" : "Open"}</span>
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant={complete ? "outline" : "secondary"}
+                            size="sm"
+                            disabled={completionPending === pendingKey}
+                            onClick={() => void markOccurrenceComplete(task._id, selectedDateKey)}
+                            className="h-8 shrink-0 rounded-sm px-2 text-[10px]"
+                          >
+                            {completionPending === pendingKey
+                              ? "Saving…"
+                              : complete
+                                ? <><RotateCcw aria-hidden="true" /> Reopen</>
+                                : <><Check aria-hidden="true" /> Complete</>}
+                          </Button>
                         </div>
-                        <Button
-                          type="button"
-                          variant={complete ? "outline" : "secondary"}
-                          size="sm"
-                          disabled={completionPending === pendingKey}
-                          onClick={() => void markOccurrenceComplete(task._id, selectedDateKey)}
-                          className="h-8 shrink-0 rounded-none px-2 text-[10px]"
-                        >
-                          {completionPending === pendingKey
-                            ? "Saving…"
-                            : complete
-                              ? <><RotateCcw aria-hidden="true" /> Reopen</>
-                              : <><Check aria-hidden="true" /> Complete</>}
-                        </Button>
                       </li>
                     );
                   })}
@@ -659,44 +657,48 @@ export function BsMonthCalendar() {
             </section>
 
             <section aria-labelledby="google-day-heading">
-              <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
-                <h3 id="google-day-heading" className="flex items-center gap-2 font-mono text-[10px] tracking-[0.14em] uppercase">
-                  <span aria-hidden="true" className="size-1.5 bg-accent" />
-                  Google Calendar
-                  {selectedEvents.length > 0 ? <span className="text-muted-foreground">· {selectedEvents.length}</span> : null}
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h3 id="google-day-heading" className="flex items-center gap-2 text-sm font-medium">
+                  <span aria-hidden="true" className="size-2 bg-accent" />
+                  Other calendars
                 </h3>
-                <span className="font-mono text-[9px] tracking-wider text-muted-foreground uppercase">Imported</span>
+                <span className="font-mono text-[10px] text-muted-foreground">{selectedEvents.length}</span>
+              </div>
+              <div className="mb-3 flex items-center justify-between border-b border-border pb-2">
+                <p className="text-[11px] text-muted-foreground">Google Calendar · read only</p>
+                {currentGoogleResult?.connected ? <span className="size-1.5 bg-primary" aria-label="Connected" /> : null}
               </div>
               {!showGoogle ? (
-                <p className="py-4 text-xs leading-5 text-muted-foreground">Google Calendar is hidden by the source filter.</p>
+                <p className="border border-border bg-background/50 px-3 py-4 text-xs text-muted-foreground">Google events are hidden. Turn on Google Calendar above to see them.</p>
               ) : !currentGoogleResult ? (
-                <p role="status" className="py-4 text-xs text-muted-foreground">Loading events…</p>
+                <p role="status" className="border border-border bg-background/50 px-3 py-4 text-xs text-muted-foreground">Loading calendars…</p>
               ) : currentGoogleResult.error ? (
-                <div className="space-y-3 py-4">
+                <div className="space-y-3 border border-destructive/30 bg-background/50 p-3">
                   <p role="alert" className="text-xs leading-5 text-destructive">{currentGoogleResult.error}</p>
-                  <Button type="button" variant="outline" size="sm" className="rounded-none" onClick={() => setRetryCount((count) => count + 1)}>
+                  <Button type="button" variant="outline" size="sm" className="rounded-sm" onClick={() => setRetryCount((count) => count + 1)}>
                     <RefreshCw aria-hidden="true" /> Retry import
                   </Button>
-                  <Link href="/dashboard/settings/integrations" className="ml-3 text-sm text-primary underline-offset-4 hover:underline">
+                  <Link href="/dashboard/settings/integrations" className="ml-3 text-xs text-primary underline-offset-4 hover:underline">
                     Integrations
                   </Link>
                 </div>
               ) : !currentGoogleResult.connected ? (
-                <div className="py-4">
-                  <p className="text-xs leading-5 text-muted-foreground">Connect Google to import events from your primary calendar.</p>
-                  <Link href="/dashboard/settings/integrations" className="mt-3 inline-block text-sm text-primary underline-offset-4 hover:underline">
-                    Connect Google Calendar
+                <div className="border border-dashed border-border bg-background/40 px-3 py-4">
+                  <p className="text-xs font-medium text-foreground">Bring your calendars together</p>
+                  <p className="mt-1 text-[11px] leading-4 text-muted-foreground">Connect Google to see your selected calendars and holidays here.</p>
+                  <Link href="/dashboard/settings/integrations" className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-primary underline-offset-4 hover:underline">
+                    Connect Google <ArrowRight aria-hidden="true" className="size-3" />
                   </Link>
                 </div>
               ) : selectedEvents.length === 0 ? (
-                <p className="py-4 text-xs text-muted-foreground">No Google events for this date.</p>
+                <p className="border border-dashed border-border bg-background/40 px-3 py-4 text-xs text-muted-foreground">No events on this date.</p>
               ) : (
                 <ul className="space-y-2 py-2">
                   {selectedEvents.map((event) => (
-                    <li key={event.id} className="flex items-start justify-between gap-3 rounded-sm border border-border border-l-4 bg-background/50 p-3" style={{ borderLeftColor: event.calendarColor ?? "var(--accent)" }}>
+                    <li key={event.id} className="flex items-start justify-between gap-3 border border-border bg-background/70 p-3" style={{ borderLeftWidth: 3, borderLeftColor: event.calendarColor ?? "var(--accent)" }}>
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-foreground">{event.title}</p>
-                        <p className="mt-1 flex items-center gap-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
+                        <p className="break-words text-sm font-medium text-foreground">{event.title}</p>
+                        <p className="mt-1.5 flex items-center gap-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
                           <Clock3 aria-hidden="true" className="size-3" />
                           {formatEventTime(event)}
                         </p>
@@ -708,7 +710,7 @@ export function BsMonthCalendar() {
                           target="_blank"
                           rel="noreferrer"
                           aria-label={`Open ${event.title} in Google Calendar`}
-                          className="shrink-0 p-2 text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+                          className="shrink-0 p-1.5 text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
                         >
                           <ExternalLink aria-hidden="true" className="size-4" />
                         </a>
