@@ -17,12 +17,14 @@ export default function Home() {
             </span>
             <span className="text-sm font-bold tracking-[0.2em]">MITITASK</span>
           </Link>
-          <Link
-            href="/dashboard"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Open the app <span aria-hidden="true">↗</span>
-          </Link>
+          <nav aria-label="Account" className="flex items-center gap-4">
+            <Link href="/sign-in" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+              Sign in
+            </Link>
+            <Link href="/sign-up" className="border border-primary/50 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10">
+              Create account <span aria-hidden="true">↗</span>
+            </Link>
+          </nav>
         </header>
 
         <section className="grid flex-1 items-center gap-16 py-20 lg:grid-cols-[1.1fr_0.9fr] lg:py-28">
@@ -44,13 +46,13 @@ export default function Home() {
             </p>
             <div className="mt-10 flex flex-wrap items-center gap-5">
               <Link
-                href="/dashboard"
+                href="/sign-up"
                 className={buttonVariants({ size: "lg", className: "h-12 px-5" })}
               >
-                See your tasks <ArrowUpRight aria-hidden="true" className="size-4" />
+                Start planning <ArrowUpRight aria-hidden="true" className="size-4" />
               </Link>
               <span className="font-mono text-xs text-muted-foreground">
-                A calmer way to keep a rhythm
+                Free to get started
               </span>
             </div>
           </div>

@@ -77,14 +77,14 @@ export function AuthForm({
   }
 
   return (
-    <div className="w-full max-w-md border border-border bg-card p-7 sm:p-9">
-      <p className="font-mono text-[10px] tracking-[0.2em] text-primary uppercase">
+    <div className="w-full max-w-md border border-border bg-card p-6 shadow-xl shadow-black/10 sm:p-8">
+      <p className="font-mono text-[9px] tracking-[0.2em] text-primary uppercase">
         {isSignUp ? "Make room for what matters" : "Welcome back"}
       </p>
-      <h1 className="mt-3 font-serif text-4xl">
+      <h1 className="mt-2 font-serif text-4xl tracking-tight">
         {isSignUp ? "Create your account" : "Sign in"}
       </h1>
-      <p className="mt-3 text-sm leading-6 text-muted-foreground">
+      <p className="mt-2 text-sm leading-5 text-muted-foreground">
         {isSignUp
           ? "Your tasks will be kept with your account."
           : "Pick up where your monthly rhythm left off."}
@@ -97,7 +97,7 @@ export function AuthForm({
         </p>
       ) : (
         <>
-          <form onSubmit={handleSubmit} className="mt-7 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {isSignUp ? (
               <div className="space-y-2">
                 <label htmlFor="name" className="text-sm font-medium">
@@ -109,7 +109,8 @@ export function AuthForm({
                   autoComplete="name"
                   required
                   maxLength={80}
-                  className="h-11 w-full border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                  placeholder="Your name"
+                  className="h-11 w-full border border-input bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
                 />
               </div>
             ) : null}
@@ -123,7 +124,8 @@ export function AuthForm({
                 type="email"
                 autoComplete="email"
                 required
-                className="h-11 w-full border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                placeholder="you@example.com"
+                className="h-11 w-full border border-input bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
               />
             </div>
             <div className="space-y-2">
@@ -137,7 +139,8 @@ export function AuthForm({
                 autoComplete={isSignUp ? "new-password" : "current-password"}
                 minLength={8}
                 required
-                className="h-11 w-full border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                placeholder="At least 8 characters"
+                className="h-11 w-full border border-input bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
               />
             </div>
             {error ? (

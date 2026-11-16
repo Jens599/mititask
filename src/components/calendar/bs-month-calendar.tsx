@@ -406,76 +406,8 @@ export function BsMonthCalendar() {
         </p>
       ) : null}
 
-      <div className="flex flex-col gap-3 border-x border-b border-border bg-background/50 p-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
-        <div className="flex flex-wrap items-center gap-2" aria-label="Calendar sources">
-          <span className="mr-1 font-mono text-[9px] tracking-[0.18em] text-muted-foreground uppercase">
-            Show
-          </span>
-          <Button
-            type="button"
-            variant={showTasks ? "secondary" : "outline"}
-            size="sm"
-            aria-pressed={showTasks}
-            onClick={() => setShowTasks((visible) => !visible)}
-            className="h-8 rounded-full border-border px-3 text-xs"
-          >
-            <span aria-hidden="true" className={`size-2 ${showTasks ? "bg-primary" : "bg-muted-foreground"}`} />
-            MitiTask
-          </Button>
-          <Button
-            type="button"
-            variant={showGoogle ? "secondary" : "outline"}
-            size="sm"
-            aria-pressed={showGoogle}
-            onClick={() => setShowGoogle((visible) => !visible)}
-            className="h-8 rounded-full border-border px-3 text-xs"
-          >
-            <span aria-hidden="true" className={`size-2 ${showGoogle ? "bg-accent" : "bg-muted-foreground"}`} />
-            Google Calendar
-          </Button>
-          <span className="hidden border-l border-border pl-3 text-[11px] text-muted-foreground sm:inline">
-            Imported events are read-only
-          </span>
-          {tasks === undefined ? (
-            <span role="status" className="text-xs text-muted-foreground">
-              Loading reminders…
-            </span>
-          ) : null}
-        </div>
-        <div className="flex min-h-8 items-center gap-2 border-t border-border pt-2 sm:border-t-0 sm:pt-0">
-          <span aria-hidden="true" className={`size-1.5 ${currentGoogleResult?.error ? "bg-destructive" : currentGoogleResult?.connected ? "bg-primary" : "bg-muted-foreground"}`} />
-          <p
-            role={currentGoogleResult?.error ? "status" : undefined}
-            className={`font-mono text-[9px] tracking-wider uppercase ${currentGoogleResult?.error ? "text-destructive" : "text-muted-foreground"}`}
-          >
-            Google calendars · {googleStatus}
-          </p>
-          {showGoogle && currentGoogleResult?.error ? (
-            <>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Retry Google Calendar import"
-                onClick={() => setRetryCount((count) => count + 1)}
-              >
-                <RefreshCw aria-hidden="true" />
-              </Button>
-              <Link href="/dashboard/settings/integrations" className="text-xs text-primary underline-offset-4 hover:underline">
-                Integrations
-              </Link>
-            </>
-          ) : null}
-          {showGoogle && currentGoogleResult && !currentGoogleResult.connected && !currentGoogleResult.error ? (
-            <Link href="/dashboard/settings/integrations" className="text-xs text-primary underline-offset-4 hover:underline">
-              Connect
-            </Link>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <div className="min-w-0 border border-border bg-card lg:col-start-1 lg:row-start-1">
+      <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start">
+      <div className="order-1 min-w-0 border border-border bg-card lg:order-2 lg:col-start-2 lg:row-start-1">
         <table className="w-full table-fixed border-collapse" aria-label={`${BS_MONTHS[viewMonth.month - 1]} ${viewMonth.year} Bikram Sambat calendar`}>
           <thead>
             <tr>
@@ -560,7 +492,7 @@ export function BsMonthCalendar() {
 
       <aside
         aria-labelledby="selected-day-title"
-        className="self-start overflow-y-auto border border-border bg-card lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:col-start-2 lg:row-start-1"
+        className="order-2 self-start overflow-y-auto border border-border bg-card lg:sticky lg:top-4 lg:order-1 lg:max-h-[calc(100vh-2rem)] lg:col-start-1 lg:row-start-1"
       >
         <header className="border-b border-border bg-background p-4 sm:p-5">
           <div className="flex items-start justify-between gap-4">
@@ -591,6 +523,58 @@ export function BsMonthCalendar() {
         </header>
 
           <div className="space-y-5 p-4 sm:p-5">
+            <section aria-label="Calendar sources" className="border-b border-border pb-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-sm font-medium">Calendars</h3>
+                <Link href="/dashboard/settings/integrations" className="font-mono text-[9px] tracking-wide text-primary uppercase underline-offset-4 hover:underline">
+                  Manage
+                </Link>
+              </div>
+              <div className="space-y-1.5">
+                <Button
+                  type="button"
+                  variant={showTasks ? "secondary" : "ghost"}
+                  aria-pressed={showTasks}
+                  onClick={() => setShowTasks((visible) => !visible)}
+                  className="h-9 w-full justify-start rounded-sm px-2.5 text-xs"
+                >
+                  <span aria-hidden="true" className={`size-2 ${showTasks ? "bg-primary" : "bg-muted-foreground"}`} />
+                  MitiTask
+                  <span className="ml-auto font-mono text-[9px] text-muted-foreground">{tasks === undefined ? "…" : tasks.length}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant={showGoogle ? "secondary" : "ghost"}
+                  aria-pressed={showGoogle}
+                  onClick={() => setShowGoogle((visible) => !visible)}
+                  className="h-9 w-full justify-start rounded-sm px-2.5 text-xs"
+                >
+                  <span aria-hidden="true" className={`size-2 ${showGoogle ? "bg-accent" : "bg-muted-foreground"}`} />
+                  Google calendars
+                  <span className={`ml-auto size-1.5 ${currentGoogleResult?.error ? "bg-destructive" : currentGoogleResult?.connected ? "bg-primary" : "bg-muted-foreground"}`} />
+                </Button>
+                <div className="flex items-center justify-between pl-5">
+                  <p
+                    role={currentGoogleResult?.error ? "status" : undefined}
+                    className={`font-mono text-[9px] tracking-wide uppercase ${currentGoogleResult?.error ? "text-destructive" : "text-muted-foreground"}`}
+                  >
+                    {googleStatus}
+                  </p>
+                  {showGoogle && currentGoogleResult?.error ? (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setRetryCount((count) => count + 1)} className="h-6 px-1.5 text-[10px]">
+                      <RefreshCw aria-hidden="true" className="size-3" /> Retry
+                    </Button>
+                  ) : null}
+                  {showGoogle && currentGoogleResult && !currentGoogleResult.connected && !currentGoogleResult.error ? (
+                    <Link href="/dashboard/settings/integrations" className="text-[10px] text-primary underline-offset-4 hover:underline">
+                      Connect
+                    </Link>
+                  ) : null}
+                </div>
+                {tasks === undefined ? <p role="status" className="pl-5 text-[10px] text-muted-foreground">Loading tasks…</p> : null}
+              </div>
+            </section>
+
             <section aria-labelledby="mititask-day-heading">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h3 id="mititask-day-heading" className="flex items-center gap-2 text-sm font-medium">

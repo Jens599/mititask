@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import { ArrowLeft, MoonStar } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, MoonStar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   bsDateKey,
@@ -21,17 +21,21 @@ import {
 } from "@/lib/bs-dates";
 
 const MONTHS = ["Baishakh", "Jestha", "Ashadh", "Shrawan", "Bhadra", "Ashwin", "Kartik", "Mangsir", "Poush", "Magh", "Falgun", "Chaitra"];
-const FREQUENCIES: { value: TaskFrequency; label: string }[] = [
-  { value: "once", label: "One time" },
-  { value: "weekly", label: "Weekly" },
-  { value: "monthly", label: "Monthly" },
-  { value: "yearly", label: "Yearly" },
+const FREQUENCIES: { value: TaskFrequency; label: string; detail: string }[] = [
+  { value: "once", label: "One time", detail: "A single date" },
+  { value: "weekly", label: "Weekly", detail: "Every 7 days" },
+  { value: "monthly", label: "Monthly", detail: "Same BS day" },
+  { value: "yearly", label: "Yearly", detail: "Same BS month and day" },
 ];
 
 export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
   const router = useRouter();
   const createTask = useMutation(api.tasks.create);
-  const todayValue = useSyncExternalStore(subscribeToKathmanduDate, getKathmanduBsDateSnapshot, getServerBsDateSnapshot);
+  const todayValue = useSyncExternalStore(
+    subscribeToKathmanduDate,
+    getKathmanduBsDateSnapshot,
+    getServerBsDateSnapshot,
+  );
   const initialDate = selectedDate && parseBsDateKey(selectedDate) ? selectedDate : todayValue;
   const [title, setTitle] = useState("");
   const [startValue, setStartValue] = useState(initialDate);
@@ -42,24 +46,35 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [savedTaskId, setSavedTaskId] = useState<string | null>(null);
+
   const start = parseBsDateKey(startValue);
   const endValue = (() => {
     if (frequency === "once" || !start) return undefined;
     if (duration === "custom") return customEnd || undefined;
     return bsDateKey(endDateForBsDuration(start, Number(duration)));
   })();
-  let preview: string | null = null;
-  if (start) {
+  const preview = (() => {
+    if (!start) return null;
     try {
       const ad = toGregorian(start);
-      preview = `${MONTHS[start.month - 1]} ${start.day}, ${start.year} · Gregorian ${ad.year}-${String(ad.month).padStart(2, "0")}-${String(ad.day).padStart(2, "0")}`;
+      return {
+        bs: `${MONTHS[start.month - 1]} ${start.day}, ${start.year}`,
+        gregorian: new Intl.DateTimeFormat("en", {
+          weekday: "long",
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+          timeZone: "UTC",
+        }).format(new Date(Date.UTC(ad.year, ad.month - 1, ad.day))),
+      };
     } catch {
-      preview = null;
+      return null;
     }
-  }
+  })();
+
   let maxDay = 32;
   if (start) {
-    try { maxDay = bsMonthLength(start.year, start.month); } catch { /* Invalid year handled on submit. */ }
+    try { maxDay = bsMonthLength(start.year, start.month); } catch { /* Invalid date handled on submit. */ }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -85,9 +100,9 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ taskId, title, startDate: startValue, endDate: endValue, frequency }),
       });
-      const syncResult = await response.json() as { error?: string; connected?: boolean };
+      const syncResult = await response.json() as { error?: string };
       if (!response.ok) {
-        setError(`Task saved, but Google Calendar sync failed: ${syncResult.error ?? "try again from Integrations."}`);
+        setError(`Task saved, but Google Calendar sync failed: ${syncResult.error ?? "Reconnect Google Calendar and try again."}`);
         setPending(false);
         return;
       }
@@ -95,7 +110,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
       router.refresh();
     } catch (cause) {
       setError(createdTaskId
-        ? `Task saved, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "try again from Integrations."}`
+        ? `Task saved, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again."}`
         : cause instanceof Error ? cause.message : "The task could not be saved. Check the details and try again.");
       setPending(false);
     }
@@ -113,53 +128,164 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
   }
 
   return (
-    <section className="mx-auto w-full max-w-2xl">
-      <Link href="/dashboard" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft aria-hidden="true" className="size-4" />Back to tasks</Link>
-      <div className="mt-8 border-b border-border pb-6">
-        <p className="font-mono text-xs tracking-[0.18em] text-primary uppercase">Begin a new rhythm</p>
-        <h1 className="mt-3 font-serif text-5xl tracking-tight">New task</h1>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">Choose the first Bikram Sambat date, how often it repeats, and how long the rhythm lasts.</p>
-      </div>
-      <form onSubmit={handleSubmit} className="mt-8 space-y-7">
-        <label className="block space-y-2 text-sm font-medium" htmlFor="task-title">Task name
-          <input id="task-title" required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="What do you want to remember?" className="h-12 w-full border border-input bg-card px-4 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40" />
-        </label>
-        <fieldset className="space-y-3">
-          <legend className="text-sm font-medium">First occurrence · Bikram Sambat</legend>
-          <div className="grid grid-cols-3 gap-2">
-            <label className="space-y-1 text-xs text-muted-foreground">Year
-              <input aria-label="BS year" type="number" min={1975} max={2099} value={start?.year ?? ""} onChange={(e) => setDatePart("year", Number(e.target.value))} className="h-11 w-full border border-input bg-card px-3 text-sm text-foreground" />
-            </label>
-            <label className="space-y-1 text-xs text-muted-foreground">Month
-              <select aria-label="BS month" value={start?.month ?? ""} onChange={(e) => setDatePart("month", Number(e.target.value))} className="h-11 w-full border border-input bg-card px-3 text-sm text-foreground">{MONTHS.map((month, i) => <option key={month} value={i + 1}>{month}</option>)}</select>
-            </label>
-            <label className="space-y-1 text-xs text-muted-foreground">Day
-              <select aria-label="BS day" value={start?.day ?? ""} onChange={(e) => setDatePart("day", Number(e.target.value))} className="h-11 w-full border border-input bg-card px-3 text-sm text-foreground">{Array.from({ length: maxDay }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}</select>
-            </label>
-          </div>
-          {preview ? <p className="flex items-center gap-2 text-xs text-muted-foreground"><MoonStar aria-hidden="true" className="size-4 text-primary" />{preview}</p> : null}
-        </fieldset>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <label className="space-y-2 text-sm font-medium">Repeat
-            <select value={frequency} onChange={(e) => setFrequency(e.target.value as TaskFrequency)} className="h-11 w-full border border-input bg-card px-3 text-sm">{FREQUENCIES.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select>
-          </label>
-          <label className="space-y-2 text-sm font-medium">Priority
-            <select value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)} className="h-11 w-full border border-input bg-card px-3 text-sm"><option value="normal">Normal</option><option value="high">High</option></select>
-          </label>
-        </div>
-        {frequency !== "once" ? <fieldset className="space-y-3 border border-border p-4">
-          <legend className="px-1 text-sm font-medium">Repeat until</legend>
-          <div className="flex flex-wrap gap-3">{[1, 3, 6, 12].map((months) => <label key={months} className="flex items-center gap-2 text-sm"><input type="radio" name="duration" value={months} checked={duration === String(months)} onChange={() => setDuration(String(months))} />{months} {months === 1 ? "month" : "months"}</label>)}<label className="flex items-center gap-2 text-sm"><input type="radio" name="duration" value="custom" checked={duration === "custom"} onChange={() => setDuration("custom")} />Custom date</label></div>
-          <p className="font-mono text-xs text-muted-foreground">Auto-filled BS end date: {endValue ?? "choose a valid start date"}</p>
-          {duration === "custom" ? <label className="block space-y-2 text-xs text-muted-foreground">Custom end date (YYYY-MM-DD, BS)
-            <input required value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} pattern="\d{4}-\d{2}-\d{2}" placeholder="2083-04-15" className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground" />
-          </label> : null}
-        </fieldset> : null}
-        <p className="border-l-2 border-primary/50 pl-3 text-xs leading-5 text-muted-foreground">
-          When Google Calendar is connected, this task’s scheduled occurrences sync automatically. Editing updates its events; deleting the task removes them.
+    <section className="mx-auto w-full max-w-5xl">
+      <Link href="/dashboard" className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground">
+        <ArrowLeft aria-hidden="true" className="size-3.5" /> Back to tasks
+      </Link>
+
+      <header className="mb-6 mt-5 border-b border-border pb-5">
+        <p className="font-mono text-[9px] tracking-[0.2em] text-primary uppercase">New task</p>
+        <h1 className="mt-1 font-serif text-4xl tracking-tight sm:text-5xl">Make a little room.</h1>
+        <p className="mt-2 max-w-xl text-sm leading-5 text-muted-foreground">
+          Pick the first BS date. We’ll keep the rhythm and its Gregorian dates in view.
         </p>
-        {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-6"><Button type="submit" disabled={pending || !start || Boolean(savedTaskId)} size="lg" className="h-11 px-5">{pending ? "Saving…" : savedTaskId ? "Task saved" : "Save task"}</Button>{savedTaskId ? <Link href="/dashboard" className="text-sm text-primary hover:underline">Continue to tasks</Link> : <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-foreground">Cancel</Link>}</div>
+      </header>
+
+      <form onSubmit={handleSubmit} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="space-y-4">
+          <section className="border border-border bg-card p-4 sm:p-5">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="grid size-8 place-items-center border border-primary/40 bg-primary/5 text-primary"><span className="font-mono text-xs">01</span></span>
+              <div>
+                <h2 className="text-sm font-medium">What needs remembering?</h2>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">Keep the title short and recognizable.</p>
+              </div>
+            </div>
+            <label htmlFor="task-title" className="sr-only">Task name</label>
+            <input
+              id="task-title"
+              name="title"
+              required
+              maxLength={120}
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="e.g. Salary day"
+              className="h-12 w-full border border-input bg-background px-4 text-base outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+            />
+          </section>
+
+          <section className="border border-border bg-card p-4 sm:p-5">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="grid size-8 place-items-center border border-primary/40 bg-primary/5 text-primary"><span className="font-mono text-xs">02</span></span>
+              <div>
+                <h2 className="text-sm font-medium">First occurrence</h2>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">Your BS date anchors the schedule.</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2.5">
+              <label className="space-y-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                Year
+                <input aria-label="BS year" type="number" min={1975} max={2099} value={start?.year ?? ""} onChange={(event) => setDatePart("year", Number(event.target.value))} className="h-11 w-full border border-input bg-background px-3 text-sm tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
+              </label>
+              <label className="space-y-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                Month
+                <select aria-label="BS month" value={start?.month ?? ""} onChange={(event) => setDatePart("month", Number(event.target.value))} className="h-11 w-full border border-input bg-background px-3 text-sm tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                  {MONTHS.map((month, index) => <option key={month} value={index + 1}>{month}</option>)}
+                </select>
+              </label>
+              <label className="space-y-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                Day
+                <select aria-label="BS day" value={start?.day ?? ""} onChange={(event) => setDatePart("day", Number(event.target.value))} className="h-11 w-full border border-input bg-background px-3 text-sm tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                  {Array.from({ length: maxDay }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section className="border border-border bg-card p-4 sm:p-5">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="grid size-8 place-items-center border border-primary/40 bg-primary/5 text-primary"><span className="font-mono text-xs">03</span></span>
+              <div>
+                <h2 className="text-sm font-medium">Choose its rhythm</h2>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">Shorter BS months skip days that don’t exist.</p>
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {FREQUENCIES.map((item) => (
+                <label key={item.value} className={`flex cursor-pointer items-start gap-3 border p-3 transition-colors ${frequency === item.value ? "border-primary/60 bg-primary/5" : "border-border hover:border-primary/30"}`}>
+                  <input type="radio" name="frequency" value={item.value} checked={frequency === item.value} onChange={() => setFrequency(item.value)} className="mt-0.5 accent-[var(--primary)]" />
+                  <span>
+                    <span className="block text-xs font-medium text-foreground">{item.label}</span>
+                    <span className="mt-0.5 block text-[10px] text-muted-foreground">{item.detail}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                Priority
+                <select value={priority} onChange={(event) => setPriority(event.target.value as TaskPriority)} className="h-10 w-full border border-input bg-background px-3 text-sm tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                  <option value="normal">Normal</option><option value="high">High</option>
+                </select>
+              </label>
+              {frequency !== "once" ? (
+                <fieldset className="space-y-1.5">
+                  <legend className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">Duration</legend>
+                  <select value={duration} onChange={(event) => setDuration(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                    <option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12">12 months</option><option value="custom">Choose an end date</option>
+                  </select>
+                </fieldset>
+              ) : null}
+            </div>
+            {frequency !== "once" && duration === "custom" ? (
+              <label className="mt-3 block space-y-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+                Repeat until · BS date
+                <input required value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} pattern="\d{4}-\d{2}-\d{2}" placeholder="2083-04-15" className="h-10 w-full border border-input bg-background px-3 text-sm tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
+              </label>
+            ) : null}
+          </section>
+        </div>
+
+        <aside className="space-y-3 lg:sticky lg:top-5">
+          <div className="overflow-hidden border border-primary/40 bg-card">
+            <div className="flex items-center justify-between border-b border-border bg-background px-4 py-3">
+              <p className="font-mono text-[9px] tracking-[0.16em] text-primary uppercase">Date ticket</p>
+              <MoonStar aria-hidden="true" className="size-4 text-primary" />
+            </div>
+            {preview ? (
+              <div className="p-5">
+                <p className="font-mono text-[9px] tracking-[0.14em] text-muted-foreground uppercase">First occurrence · BS</p>
+                <div className="mt-3 flex items-end gap-3">
+                  <span className="font-mono text-6xl leading-none text-primary">{start?.day}</span>
+                  <div className="pb-1">
+                    <p className="font-serif text-xl leading-tight">{MONTHS[(start?.month ?? 1) - 1]}</p>
+                    <p className="mt-0.5 font-mono text-xs text-muted-foreground">{start?.year}</p>
+                  </div>
+                </div>
+                <div className="mt-5 border-t border-dashed border-border pt-3">
+                  <p className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">Gregorian equivalent</p>
+                  <p className="mt-1 text-sm text-foreground">{preview.gregorian}</p>
+                </div>
+                <div className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+                  <CalendarDays aria-hidden="true" className="size-3.5 text-primary" />
+                  {frequency === "once" ? "One time" : `${FREQUENCIES.find((item) => item.value === frequency)?.label} · through ${endValue ?? "custom end date"}`}
+                </div>
+              </div>
+            ) : (
+              <p className="p-5 text-sm text-muted-foreground">Choose a valid BS date to preview it.</p>
+            )}
+          </div>
+
+          <div className="border border-border bg-card p-4">
+            <p className="text-xs font-medium">Google Calendar</p>
+            <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
+              When connected, all scheduled occurrences sync automatically. Editing updates them; deleting removes them.
+            </p>
+            <Link href="/dashboard/settings/integrations" className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-primary hover:underline">
+              Calendar settings <ArrowRight aria-hidden="true" className="size-3" />
+            </Link>
+          </div>
+
+          {error ? <p role="alert" className="border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">{error}</p> : null}
+          <Button type="submit" disabled={pending || !start || Boolean(savedTaskId)} className="h-11 w-full">
+            {pending ? "Saving task…" : savedTaskId ? "Task saved" : "Save task"}
+          </Button>
+          {savedTaskId ? (
+            <Link href="/dashboard" className="block text-center text-xs text-primary hover:underline">Continue to tasks</Link>
+          ) : (
+            <Link href="/dashboard" className="block text-center text-xs text-muted-foreground hover:text-foreground">Cancel</Link>
+          )}
+        </aside>
       </form>
     </section>
   );

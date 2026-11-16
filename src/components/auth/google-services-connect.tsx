@@ -43,7 +43,7 @@ export function GoogleServicesConnect() {
   return (
     <div>
       <Button onClick={connectGoogleServices} disabled={pending}>
-        {pending ? "Opening Google…" : "Connect Google Tasks + Calendar"}
+          {pending ? "Opening Google…" : "Connect Google Calendar"}
       </Button>
       {error ? (
         <p role="alert" className="mt-3 text-sm text-destructive">
@@ -51,10 +51,10 @@ export function GoogleServicesConnect() {
         </p>
       ) : null}
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
-        MitiTask imports events from your selected Google calendars, including
-        subscribed holiday calendars, and displays them alongside reminders.
-        Imported events are read-only here.
-        Google Tasks access is authorized separately from MitiTask sign-in.
+        MitiTask imports events from your Google calendars, including subscribed
+        holiday calendars, and displays them beside your reminders. Imported
+        events are read-only. This permission is separate from MitiTask sign-in;
+        Google Tasks syncing is not available yet.
       </p>
     </div>
   );

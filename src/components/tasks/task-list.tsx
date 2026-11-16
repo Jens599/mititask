@@ -5,7 +5,15 @@ import { useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { ArrowRight, Check, Pencil, Trash2, X } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  CircleAlert,
+  Pencil,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   bsDateKey,
@@ -46,13 +54,28 @@ export function TaskList() {
   const toggleCompletion = useMutation(api.tasks.toggleCompletion);
   const updateTask = useMutation(api.tasks.update);
   const extendTask = useMutation(api.tasks.extend);
-  const today = parseBsDateKey(useSyncExternalStore(subscribeToKathmanduDate, getKathmanduBsDateSnapshot, getServerBsDateSnapshot));
+  const today = parseBsDateKey(
+    useSyncExternalStore(
+      subscribeToKathmanduDate,
+      getKathmanduBsDateSnapshot,
+      getServerBsDateSnapshot,
+    ),
+  );
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const completionKeys = new Set((completions ?? []).map((item) => `${item.taskId}:${item.bsDate}`));
+  const completionKeys = new Set(
+    (completions ?? []).map((item) => `${item.taskId}:${item.bsDate}`),
+  );
 
   if (tasks === undefined || completions === undefined || !today) {
-    return <div role="status" className="py-12 text-center font-mono text-xs text-muted-foreground uppercase">Loading your tasks…</div>;
+    return (
+      <div role="status" className="mt-7 space-y-3">
+        <span className="sr-only">Loading your tasks…</span>
+        {[0, 1, 2].map((item) => (
+          <div key={item} className="h-36 animate-pulse border border-border bg-card motion-reduce:animate-none" />
+        ))}
+      </div>
+    );
   }
 
   async function handleDelete(taskId: Id<"tasks">) {
@@ -73,65 +96,167 @@ export function TaskList() {
   }
 
   return (
-    <section className="mt-8 space-y-4" aria-label="Your tasks">
-      {error ? <p role="alert" className="border border-destructive/40 p-3 text-sm text-destructive">{error}</p> : null}
-      {tasks.length === 0 ? <div className="grid min-h-80 place-items-center border border-border bg-card p-8 text-center"><div className="max-w-md"><p className="font-mono text-[10px] tracking-[0.2em] text-primary uppercase">A clear page</p><h2 className="mt-3 font-serif text-3xl">Nothing is scheduled yet.</h2><p className="mt-3 text-sm leading-6 text-muted-foreground">Create a one-time task or a weekly, monthly, or yearly rhythm.</p><Link href="/dashboard/tasks/new" className="mt-6 inline-flex items-center gap-2 border border-primary/40 px-4 py-2 text-sm hover:bg-primary/10">Create your first task <ArrowRight aria-hidden="true" className="size-4" /></Link></div></div> : tasks.map((task) => (
-        <article key={task._id} className="border border-border bg-card">
-          {editingId === task._id ? <TaskEditor task={task} onCancel={() => setEditingId(null)} onSave={async (values) => {
-            await updateTask({ taskId: task._id, ...values });
-            setEditingId(null);
-            try {
-              await syncTaskCalendar({
-                taskId: String(task._id),
-                title: values.title,
-                startDate: values.startDate,
-                endDate: values.endDate,
-                frequency: values.frequency,
-              });
-            } catch (cause) {
-              setError(`Task updated, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again."}`);
-            }
-          }} /> : <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
-            <div className="min-w-0">
-              <p className="font-mono text-[10px] tracking-[0.18em] text-primary uppercase">
-                {task.frequency ?? "monthly"} · {task.startDate ? `BS ${task.startDate}` : `BS day ${task.bsDay}`} {task.priority === "high" ? "· High priority" : ""}
-              </p>
-              {task.endDate ? <p className="mt-1 text-xs text-muted-foreground">Repeats through BS {task.endDate}</p> : null}
-              <h2 className="mt-2 font-serif text-2xl">{task.title}</h2>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {upcomingTaskOccurrences(task, today).map((bs) => {
-                  const key = bsDateKey(bs);
-                  const completed = completionKeys.has(`${task._id}:${key}`);
-                  const ad = toGregorian(bs);
-                  const adText = `${ad.year}-${String(ad.month).padStart(2, "0")}-${String(ad.day).padStart(2, "0")}`;
-                  return <button key={key} type="button" onClick={async () => {
-                    setError("");
-                    try { await toggleCompletion({ taskId: task._id, bsDate: key }); } catch { setError("The occurrence could not be updated. Please try again."); }
-                  }} aria-pressed={completed} className={`border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring ${completed ? "border-primary/40 bg-primary/10 text-muted-foreground" : "border-border hover:border-primary/50"}`}>
-                    <span className="block font-mono text-[10px] uppercase">{MONTHS[bs.month - 1]} {bs.day}, {bs.year}</span>
-                    <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">{completed ? <><Check aria-hidden="true" className="size-3" /> Complete</> : adText}</span>
-                  </button>;
-                })}
-              </div>
-            </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
-              <Button variant="outline" size="icon" aria-label={`Edit ${task.title}`} onClick={() => setEditingId(task._id)}><Pencil aria-hidden="true" /></Button>
-              {task.endDate && (task.frequency ?? "monthly") !== "once" ? <select aria-label={`Extend ${task.title}`} defaultValue="" onChange={async (event) => {
-                const months = Number(event.target.value) as 1 | 3 | 6 | 12;
-                if (!months) return;
-                try { await extendTask({ taskId: task._id, months }); } catch { setError("The task duration could not be extended."); }
-                event.target.value = "";
-              }} className="h-9 border border-input bg-background px-2 text-xs"><option value="" disabled>Extend…</option><option value="1">+1 month</option><option value="3">+3 months</option><option value="6">+6 months</option><option value="12">+12 months</option></select> : null}
-              <Button variant="outline" size="icon" aria-label={`Delete ${task.title}`} onClick={() => void handleDelete(task._id)}><Trash2 aria-hidden="true" /></Button>
-            </div>
-          </div>}
-        </article>
-      ))}
+    <section className="mt-6 space-y-3" aria-label="Your tasks">
+      {error ? (
+        <p role="alert" className="flex items-start gap-2 border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{error}
+        </p>
+      ) : null}
+
+      {tasks.length === 0 ? (
+        <div className="grid min-h-80 place-items-center border border-dashed border-border bg-card/60 p-8 text-center">
+          <div className="max-w-sm">
+            <span className="mx-auto grid size-12 place-items-center border border-primary/40 bg-primary/5 text-primary">
+              <CalendarDays aria-hidden="true" className="size-5" />
+            </span>
+            <p className="mt-5 font-mono text-[9px] tracking-[0.2em] text-primary uppercase">A clear month</p>
+            <h2 className="mt-2 font-serif text-3xl">Nothing on your list yet.</h2>
+            <p className="mt-2 text-sm leading-5 text-muted-foreground">
+              Add a one-time task or set up a weekly, monthly, or yearly rhythm.
+            </p>
+            <Link href="/dashboard/tasks/new" className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
+              Create your first task <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          </div>
+        </div>
+      ) : (
+        tasks.map((task) => {
+          const upcoming = upcomingTaskOccurrences(task, today);
+          const isHigh = task.priority === "high";
+
+          return (
+            <article key={task._id} className={`overflow-hidden border border-border bg-card ${isHigh ? "border-l-2 border-l-primary" : ""}`}>
+              {editingId === task._id ? (
+                <TaskEditor
+                  task={task}
+                  onCancel={() => setEditingId(null)}
+                  onSave={async (values) => {
+                    await updateTask({ taskId: task._id, ...values });
+                    setEditingId(null);
+                    try {
+                      await syncTaskCalendar({
+                        taskId: String(task._id),
+                        title: values.title,
+                        startDate: values.startDate,
+                        endDate: values.endDate,
+                        frequency: values.frequency,
+                      });
+                    } catch (cause) {
+                      setError(`Task updated, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again."}`);
+                    }
+                  }}
+                />
+              ) : (
+                <>
+                  <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:py-4">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 border border-border bg-background px-2 py-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
+                          <span className={`size-1.5 ${isHigh ? "bg-primary" : "bg-muted-foreground"}`} />
+                          {task.frequency ?? "monthly"}
+                        </span>
+                        {isHigh ? <span className="font-mono text-[9px] tracking-wide text-primary uppercase">High priority</span> : null}
+                        {task.endDate ? <span className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">Until {task.endDate}</span> : null}
+                      </div>
+                      <h2 className="mt-2 break-words font-serif text-2xl leading-tight">{task.title}</h2>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Starts {task.startDate ? `BS ${task.startDate}` : `on BS day ${task.bsDay}`}
+                      </p>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                      <Button variant="outline" size="sm" onClick={() => setEditingId(task._id)}>
+                        <Pencil aria-hidden="true" className="size-3.5" /> Edit
+                      </Button>
+                      {task.endDate && (task.frequency ?? "monthly") !== "once" ? (
+                        <select
+                          aria-label={`Extend ${task.title}`}
+                          defaultValue=""
+                          onChange={async (event) => {
+                            const months = Number(event.target.value) as 1 | 3 | 6 | 12;
+                            if (!months) return;
+                            try { await extendTask({ taskId: task._id, months }); }
+                            catch { setError("The task duration could not be extended."); }
+                            event.target.value = "";
+                          }}
+                          className="h-8 border border-input bg-background px-2 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                        >
+                          <option value="" disabled>Extend…</option>
+                          <option value="1">+1 month</option>
+                          <option value="3">+3 months</option>
+                          <option value="6">+6 months</option>
+                          <option value="12">+12 months</option>
+                        </select>
+                      ) : null}
+                      <Button variant="ghost" size="sm" aria-label={`Delete ${task.title}`} onClick={() => void handleDelete(task._id)} className="text-muted-foreground hover:text-destructive">
+                        <Trash2 aria-hidden="true" className="size-3.5" /> Delete
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-border bg-background/40 px-4 py-3 sm:px-5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <p className="font-mono text-[9px] tracking-[0.15em] text-muted-foreground uppercase">Upcoming occurrences</p>
+                      <span className="font-mono text-[9px] text-muted-foreground">{upcoming.length} shown</span>
+                    </div>
+                    {upcoming.length === 0 ? (
+                      <p className="py-2 text-xs text-muted-foreground">No upcoming dates in this task’s schedule.</p>
+                    ) : (
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        {upcoming.map((bs, index) => {
+                          const key = bsDateKey(bs);
+                          const completed = completionKeys.has(`${task._id}:${key}`);
+                          const ad = toGregorian(bs);
+                          const gregorian = new Intl.DateTimeFormat("en", {
+                            month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+                          }).format(new Date(Date.UTC(ad.year, ad.month - 1, ad.day)));
+                          return (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={async () => {
+                                setError("");
+                                try { await toggleCompletion({ taskId: task._id, bsDate: key }); }
+                                catch { setError("The occurrence could not be updated. Please try again."); }
+                              }}
+                              aria-pressed={completed}
+                              className={`group flex min-w-0 items-center gap-3 border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                                completed
+                                  ? "border-border bg-card/60"
+                                  : index === 0
+                                    ? "border-primary/40 bg-primary/10 hover:bg-primary/15"
+                                    : "border-border bg-card hover:border-primary/40"
+                              }`}
+                            >
+                              <span className={`grid size-9 shrink-0 place-items-center font-mono text-lg ${completed ? "bg-muted text-muted-foreground" : index === 0 ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
+                                {bs.day}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-xs font-medium">{MONTHS[bs.month - 1]} {bs.year}</span>
+                                <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{gregorian}</span>
+                              </span>
+                              {completed ? <Check aria-label="Completed" className="size-3.5 shrink-0 text-primary" /> : null}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </article>
+          );
+        })
+      )}
     </section>
   );
 }
 
-function TaskEditor({ task, onCancel, onSave }: {
+function TaskEditor({
+  task,
+  onCancel,
+  onSave,
+}: {
   task: { title: string; bsDay: number; startDate?: string; endDate?: string; frequency?: TaskFrequency; priority?: TaskPriority };
   onCancel: () => void;
   onSave: (values: { title: string; startDate: string; endDate?: string; frequency: TaskFrequency; priority: TaskPriority }) => Promise<void>;
@@ -146,17 +271,53 @@ function TaskEditor({ task, onCancel, onSave }: {
   const [priority, setPriority] = useState<TaskPriority>(task.priority ?? "normal");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  return <form className="grid gap-4 p-5 sm:grid-cols-2" onSubmit={async (event) => {
-    event.preventDefault(); setPending(true); setError("");
-    try { await onSave({ title, startDate, endDate: frequency === "once" ? undefined : endDate || undefined, frequency, priority }); }
-    catch { setError("Changes could not be saved."); setPending(false); }
-  }}>
-    <label className="space-y-2 text-sm">Task name<input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} className="h-10 w-full border border-input bg-background px-3" /></label>
-    <label className="space-y-2 text-sm">First BS date (YYYY-MM-DD)<input required pattern="\d{4}-\d{2}-\d{2}" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="h-10 w-full border border-input bg-background px-3" /></label>
-    <label className="space-y-2 text-sm">Repeat<select value={frequency} onChange={(e) => setFrequency(e.target.value as TaskFrequency)} className="h-10 w-full border border-input bg-background px-3"><option value="once">One time</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></label>
-    {frequency !== "once" ? <label className="space-y-2 text-sm">Repeat until (BS YYYY-MM-DD)<input required pattern="\d{4}-\d{2}-\d{2}" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="h-10 w-full border border-input bg-background px-3" /></label> : null}
-    <label className="space-y-2 text-sm">Priority<select value={priority} onChange={(e) => setPriority(e.target.value as TaskPriority)} className="h-10 w-full border border-input bg-background px-3"><option value="normal">Normal</option><option value="high">High</option></select></label>
-    <div className="flex items-end gap-2"><Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save"}</Button><Button type="button" variant="ghost" onClick={onCancel}><X aria-hidden="true" className="size-4" /> Cancel</Button></div>
-    {error ? <p role="alert" className="text-sm text-destructive sm:col-span-2">{error}</p> : null}
-  </form>;
+
+  return (
+    <form
+      className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setPending(true);
+        setError("");
+        try {
+          await onSave({ title, startDate, endDate: frequency === "once" ? undefined : endDate || undefined, frequency, priority });
+        } catch {
+          setError("Changes could not be saved.");
+          setPending(false);
+        }
+      }}
+    >
+      <label className="space-y-1.5 text-xs font-medium text-muted-foreground sm:col-span-2">
+        Task name
+        <input required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
+      </label>
+      <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+        First BS date · YYYY-MM-DD
+        <input required pattern="\d{4}-\d{2}-\d{2}" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
+      </label>
+      <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+        Repeat
+        <select value={frequency} onChange={(event) => setFrequency(event.target.value as TaskFrequency)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          <option value="once">One time</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+        </select>
+      </label>
+      {frequency !== "once" ? (
+        <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+          Repeat until · BS YYYY-MM-DD
+          <input required pattern="\d{4}-\d{2}-\d{2}" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
+        </label>
+      ) : null}
+      <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+        Priority
+        <select value={priority} onChange={(event) => setPriority(event.target.value as TaskPriority)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          <option value="normal">Normal</option><option value="high">High</option>
+        </select>
+      </label>
+      <div className="flex items-end gap-2">
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save changes"}</Button>
+        <Button type="button" variant="ghost" onClick={onCancel}><X aria-hidden="true" className="size-4" /> Cancel</Button>
+      </div>
+      {error ? <p role="alert" className="text-xs text-destructive sm:col-span-2">{error}</p> : null}
+    </form>
+  );
 }
