@@ -492,7 +492,7 @@ export function BsMonthCalendar() {
 
       <aside
         aria-labelledby="selected-day-title"
-        className="order-2 self-start overflow-y-auto border border-border bg-card lg:sticky lg:top-4 lg:order-1 lg:max-h-[calc(100dvh-22rem)] lg:col-start-1 lg:row-start-1"
+        className="order-2 self-start overflow-y-auto border border-border bg-card lg:sticky lg:top-4 lg:order-1 lg:self-stretch lg:max-h-[calc(100dvh-15rem)] lg:col-start-1 lg:row-start-1"
       >
         <header className="border-b border-border bg-background p-4 sm:p-5">
           <div className="flex items-start justify-between gap-4">
@@ -515,11 +515,18 @@ export function BsMonthCalendar() {
               </div>
             ) : null}
           </div>
-          <p className="mt-3 border-t border-border pt-3 text-xs text-muted-foreground">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <p className="text-xs text-muted-foreground">
             {selectedGregorian
               ? `${selectedWeekday} · ${new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" }).format(new Date(Date.UTC(selectedGregorian.year, selectedGregorian.month - 1, selectedGregorian.date)))}`
               : "Select a date to view its agenda."}
           </p>
+          {today && selectedDate && !sameDay(selectedDate, today) ? (
+            <Button type="button" variant="ghost" size="sm" onClick={returnToToday} className="h-7 px-2 text-[10px] text-primary">
+              Today
+            </Button>
+          ) : null}
+          </div>
         </header>
 
           <div className="space-y-5 p-4 sm:p-5">
