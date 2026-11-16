@@ -77,8 +77,8 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
       await createTask({ title, startDate: startValue, frequency, endDate: endValue, priority });
       router.replace("/dashboard");
       router.refresh();
-    } catch {
-      setError("The task could not be saved. Check the details and try again.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The task could not be saved. Check the details and try again.");
       setPending(false);
     }
   }
