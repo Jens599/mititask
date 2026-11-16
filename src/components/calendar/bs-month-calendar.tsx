@@ -504,7 +504,7 @@ export function BsMonthCalendar() {
               <tr key={`week-${weekIndex}`}>
                 {week.map((cell, dayIndex) => {
                   if (!cell) {
-                    return <td key={`blank-${weekIndex}-${dayIndex}`} aria-hidden="true" className="h-16 border-b border-r border-border bg-background/30 last:border-r-0 sm:h-32" />;
+                    return <td key={`blank-${weekIndex}-${dayIndex}`} aria-hidden="true" className="h-20 border-b border-r border-border bg-background/30 last:border-r-0 sm:h-28" />;
                   }
                   const entryCount = cell.tasks.length + cell.events.length;
                   return (
