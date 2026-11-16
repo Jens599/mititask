@@ -408,14 +408,14 @@ export function BsMonthCalendar() {
 
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-stretch">
       <div className="order-1 min-h-0 min-w-0 border border-border bg-card lg:order-2 lg:col-start-2 lg:row-start-1">
-        <table className="h-full w-full table-fixed border-collapse" aria-label={`${BS_MONTHS[viewMonth.month - 1]} ${viewMonth.year} Bikram Sambat calendar`}>
+        <table className="w-full table-fixed border-collapse" aria-label={`${BS_MONTHS[viewMonth.month - 1]} ${viewMonth.year} Bikram Sambat calendar`}>
           <thead>
             <tr>
               {WEEKDAYS.map((weekday) => (
                 <th
                   key={weekday}
                   scope="col"
-                  className="border-b border-r border-border bg-background/60 px-1 py-3 text-center font-mono text-[10px] font-normal tracking-wider text-muted-foreground uppercase last:border-r-0 sm:text-xs"
+                  className="h-10 border-b border-r border-border bg-background/60 px-1 py-2 text-center font-mono text-[10px] font-normal tracking-wider text-muted-foreground uppercase last:border-r-0 sm:text-xs"
                 >
                   <span className="sm:hidden">{weekday.slice(0, 3)}</span>
                   <span className="hidden sm:inline">{weekday}</span>
@@ -428,7 +428,7 @@ export function BsMonthCalendar() {
               <tr key={`week-${weekIndex}`}>
                 {week.map((cell, dayIndex) => {
                   if (!cell) {
-                    return <td key={`blank-${weekIndex}-${dayIndex}`} aria-hidden="true" className="h-14 border-b border-r border-border bg-background/30 last:border-r-0 sm:h-16" />;
+                    return <td key={`blank-${weekIndex}-${dayIndex}`} aria-hidden="true" style={{ height: `clamp(4rem, calc((100dvh - 17rem) / ${weeks.length}), 7rem)` }} className="border-b border-r border-border bg-background/30 last:border-r-0" />;
                   }
                   const entryCount = cell.tasks.length + cell.events.length;
                   const visibleTasks = cell.tasks.slice(0, cell.tasks.length > 0 && cell.events.length > 0 ? 1 : 2);
@@ -437,7 +437,8 @@ export function BsMonthCalendar() {
                   return (
                     <td
                       key={cell.bsKey}
-                      className={`h-14 border-b border-r border-border p-0 align-top last:border-r-0 sm:h-16 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}
+                      style={{ height: `clamp(4rem, calc((100dvh - 17rem) / ${weeks.length}), 7rem)` }}
+                      className={`border-b border-r border-border p-0 align-top last:border-r-0 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}
                     >
                       <button
                         type="button"
@@ -446,7 +447,7 @@ export function BsMonthCalendar() {
                         onClick={() => {
                           setSelectedDateValue(cell.bsKey);
                         }}
-                        className={`flex h-full min-h-14 w-full flex-col p-1 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-16 sm:p-1.5 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
+                        className={`flex h-full min-h-16 w-full flex-col p-1 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:p-1.5 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
                       >
                         <span className="flex items-center justify-between gap-1">
                           <span className={`grid size-7 place-items-center rounded-full font-mono text-sm ${cell.isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground"}`}>
