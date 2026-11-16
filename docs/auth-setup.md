@@ -1,8 +1,9 @@
 # Better Auth + Convex setup
 
 Authentication is hosted by Convex using the Better Auth component. The app
-supports email/password and Google sign-in. Google Tasks and Calendar access is
-requested separately from the Integrations page after sign-in.
+supports email/password and Google sign-in. Google service permissions are
+requested separately from the Integrations page after sign-in. The calendar
+view imports primary-calendar events read-only.
 
 ## 1. Connect a Convex deployment
 

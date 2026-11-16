@@ -5,7 +5,7 @@
 - shadcn/ui is required as the primary UI component library. It is configured in `components.json` with the `base-nova` style, CSS variables, and Lucide icons. Add components with `bunx shadcn@latest add <component>`, then adapt their tokens and styling to `docs/design-guidelines.md`; do not leave default shadcn styling where it conflicts with the design direction. Build bespoke components only when shadcn/ui does not fit.
 - Theme tokens live in `src/app/globals.css`; keep component colors semantic (`bg-background`, `text-foreground`, etc.) and preserve the dark, night-slate / lantern-gold palette in `docs/design-guidelines.md`.
 - `docs/SRS.md` and `docs/design-guidelines.md` are intentionally local-only via `.git/info/exclude`; do not force-add them unless asked.
-- This is an early scaffold: the BS converter powers the calendar date grid. Better Auth is configured with Convex for email/password and Google sign-in; Google Tasks/Calendar scopes are requested separately from `/dashboard/settings/integrations`. Task recurrence generation, task persistence, and calendar synchronization are not implemented yet.
+- Better Auth is configured with Convex for email/password and Google sign-in. Tasks support Convex persistence, monthly BS-day recurrence, editing, deletion, and completion. The calendar can import primary Google Calendar events read-only after separate authorization from `/dashboard/settings/integrations`; Google Calendar write/sync and Google Tasks sync are not implemented.
 - Auth setup and deployment environment requirements are documented in `docs/auth-setup.md`. Never commit `.env*` files, OAuth client JSON, or secrets.
 
 <!-- BEGIN:nextjs-agent-rules -->

@@ -12,11 +12,15 @@ export function ConvexClientProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!convexUrl) return;
 
-    const convexClient = new ConvexReactClient(convexUrl);
-    setClient(convexClient);
+    let convexClient: ConvexReactClient | null = null;
+    const timer = window.setTimeout(() => {
+      convexClient = new ConvexReactClient(convexUrl);
+      setClient(convexClient);
+    }, 0);
 
     return () => {
-      void convexClient.close();
+      window.clearTimeout(timer);
+      if (convexClient) void convexClient.close();
     };
   }, [convexUrl]);
 

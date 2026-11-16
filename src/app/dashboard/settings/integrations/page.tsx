@@ -25,9 +25,9 @@ export default function IntegrationsPage() {
         </p>
         <h2 className="mt-3 font-serif text-3xl">Tasks + Calendar</h2>
         <p className="mt-3 mb-6 max-w-xl text-sm leading-6 text-muted-foreground">
-          Connect Google when you’re ready to let MitiTask create and update
-          tasks and events for you. You can disconnect the account from your
-          Google account settings.
+          Connect Google to show events from your primary calendar alongside
+          your MitiTask reminders. Imported events are read-only; MitiTask will
+          not change your Google Calendar.
         </p>
         <GoogleServicesConnect />
       </div>

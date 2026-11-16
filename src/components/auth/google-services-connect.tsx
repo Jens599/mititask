@@ -49,9 +49,9 @@ export function GoogleServicesConnect() {
         </p>
       ) : null}
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
-        This asks Google for permission to manage your tasks and events on
-        calendars you own. MitiTask sign-in and Google service access are
-        separate.
+        MitiTask imports events from your primary Google Calendar and displays
+        them alongside your reminders. Imported events are read-only here.
+        Google Tasks access is authorized separately from MitiTask sign-in.
       </p>
     </div>
   );

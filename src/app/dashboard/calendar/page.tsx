@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BsMonthCalendar } from "@/components/calendar/bs-month-calendar";
 
 export const metadata: Metadata = {
@@ -19,16 +20,19 @@ export default function CalendarPage() {
             each date.
           </p>
         </div>
-        <p className="border border-border px-3 py-2 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
-          Google Calendar sync · not connected
-        </p>
+        <Link
+          href="/dashboard/settings/integrations"
+          className="border border-border px-3 py-2 font-mono text-[10px] tracking-wider text-muted-foreground uppercase transition-colors hover:border-primary/50 hover:text-primary"
+        >
+          Calendar sources · Integrations
+        </Link>
       </div>
 
       <BsMonthCalendar />
 
       <p className="mt-5 border-l-2 border-accent pl-4 text-sm leading-6 text-muted-foreground">
-        Task occurrences will appear here when task saving is connected. This
-        calendar currently shows dates only.
+        Your recurring MitiTask reminders and imported primary Google Calendar
+        events appear on their matching dates.
       </p>
     </section>
   );

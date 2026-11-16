@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import DateConverter from "@remotemerge/nepali-date-converter";
 import { ArrowLeft, ArrowRight, CalendarDays } from "lucide-react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
+import {
+  bsDateKey,
+  getKathmanduBsDateSnapshot,
+  getServerBsDateSnapshot,
+  parseBsDateKey,
+  subscribeToKathmanduDate,
+} from "@/lib/bs-dates";
 
 const BS_MONTHS = [
   "Baishakh",
@@ -23,29 +32,23 @@ const BS_MONTHS = [
 type BsMonth = { year: number; month: number };
 type BsDate = BsMonth & { day: number };
 type GregorianDate = { year: number; month: number; date: number };
+type ImportedEvent = {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay: boolean;
+  url: string | null;
+};
+type GoogleMonthResult = {
+  monthKey: string;
+  connected: boolean;
+  events: ImportedEvent[];
+  error?: string;
+};
 
 function pad(value: number) {
   return String(value).padStart(2, "0");
-}
-
-function getKathmanduToday(): GregorianDate {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Kathmandu",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  })
-    .formatToParts(new Date())
-    .reduce<Record<string, string>>((result, part) => {
-      result[part.type] = part.value;
-      return result;
-    }, {});
-
-  return {
-    year: Number(parts.year),
-    month: Number(parts.month),
-    date: Number(parts.day),
-  };
 }
 
 function getGregorianDate(date: BsDate): GregorianDate {
@@ -92,27 +95,104 @@ function nextMonth({ year, month }: BsMonth): BsMonth | null {
 }
 
 export function BsMonthCalendar() {
-  const [viewMonth, setViewMonth] = useState<BsMonth | null>(null);
-  const [today, setToday] = useState<BsDate | null>(null);
+  const todaySnapshot = useSyncExternalStore(
+    subscribeToKathmanduDate,
+    getKathmanduBsDateSnapshot,
+    getServerBsDateSnapshot,
+  );
+  const today = useMemo(() => parseBsDateKey(todaySnapshot), [todaySnapshot]);
+  const [selectedMonth, setSelectedMonth] = useState<BsMonth | null>(null);
+  const defaultMonth = useMemo(
+    () => (today ? { year: today.year, month: today.month } : null),
+    [today],
+  );
+  const viewMonth = selectedMonth ?? defaultMonth;
+  const tasks = useQuery(api.tasks.list, {});
+  const completions = useQuery(api.tasks.listCompletions, {});
+  const toggleCompletion = useMutation(api.tasks.toggleCompletion);
+  const [googleResult, setGoogleResult] = useState<GoogleMonthResult | null>(null);
+
+  const completionKeys = useMemo(
+    () => new Set((completions ?? []).map((item) => `${item.taskId}:${item.bsDate}`)),
+    [completions],
+  );
 
   useEffect(() => {
-    try {
-      const gregorian = getKathmanduToday();
-      const converted = new DateConverter(
-        `${gregorian.year}-${pad(gregorian.month)}-${pad(gregorian.date)}`,
-      ).toBs();
-      const bsToday = {
-        year: converted.year,
-        month: converted.month,
-        day: converted.date,
-      };
+    if (!viewMonth) return;
 
-      setToday(bsToday);
-      setViewMonth({ year: bsToday.year, month: bsToday.month });
+    let cancelled = false;
+    const monthKey = `${viewMonth.year}-${pad(viewMonth.month)}`;
+    let params: URLSearchParams;
+    try {
+      const first = getGregorianDate({ ...viewMonth, day: 1 });
+      const last = getGregorianDate({
+        ...viewMonth,
+        day: getMonthLength(viewMonth),
+      });
+      const timeMin = new Date(
+        Date.UTC(first.year, first.month - 1, first.date),
+      ).toISOString();
+      const timeMax = new Date(
+        Date.UTC(last.year, last.month - 1, last.date + 1),
+      ).toISOString();
+      params = new URLSearchParams({ timeMin, timeMax });
     } catch {
-      setViewMonth(null);
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setGoogleResult({
+            monthKey,
+            connected: false,
+            events: [],
+            error: "This BS month cannot be converted for Google Calendar import.",
+          });
+        }
+      });
+      return () => {
+        cancelled = true;
+      };
     }
-  }, []);
+
+    void fetch(`/api/google/calendar/events?${params}`, {
+      credentials: "same-origin",
+      cache: "no-store",
+    })
+      .then(async (response) => {
+        const result = (await response.json()) as {
+          connected?: boolean;
+          events?: ImportedEvent[];
+          error?: string;
+        };
+        if (!response.ok) throw new Error(result.error ?? "Calendar import failed.");
+        if (!cancelled) {
+          setGoogleResult({
+            monthKey,
+            connected: Boolean(result.connected),
+            events: result.events ?? [],
+          });
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setGoogleResult({
+            monthKey,
+            connected: false,
+            events: [],
+            error: error instanceof Error ? error.message : "Google Calendar could not be loaded.",
+          });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [viewMonth]);
+
+  const currentMonthKey = viewMonth
+    ? `${viewMonth.year}-${pad(viewMonth.month)}`
+    : "";
+  const currentGoogleResult =
+    googleResult?.monthKey === currentMonthKey ? googleResult : null;
+  const events = currentGoogleResult?.events ?? [];
 
   if (!viewMonth) {
     return (
@@ -160,7 +240,18 @@ export function BsMonthCalendar() {
       today.month === viewMonth.month &&
       today.day === day;
 
-    return { day, gregorian, isoDate, isToday };
+    const bsDate = { ...viewMonth, day };
+    const dateKey = bsDateKey(bsDate);
+    const dateEvents = events.filter((event) => {
+      const eventStart = event.start.slice(0, 10);
+      if (event.allDay) {
+        return isoDate >= eventStart && isoDate < event.end.slice(0, 10);
+      }
+      return isoDate === eventStart;
+    });
+    const dateTasks = (tasks ?? []).filter((task) => task.bsDay === day);
+
+    return { day, gregorian, isoDate, isToday, bsDate, dateKey, dateEvents, dateTasks };
   });
 
   const earlier = previousMonth(viewMonth);
@@ -168,6 +259,12 @@ export function BsMonthCalendar() {
 
   return (
     <div className="border border-border bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <p className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+          Google Calendar · {!currentGoogleResult ? "Loading" : currentGoogleResult.connected ? "Connected" : "Not connected"}
+        </p>
+        {currentGoogleResult?.error ? <p role="status" className="text-xs text-muted-foreground">{currentGoogleResult.error}</p> : null}
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border p-4 sm:px-6 sm:py-5">
         <div>
           <p className="font-mono text-[10px] tracking-[0.18em] text-muted-foreground uppercase">
@@ -183,7 +280,7 @@ export function BsMonthCalendar() {
             size="icon"
             aria-label="Previous BS month"
             disabled={!earlier}
-            onClick={() => earlier && setViewMonth(earlier)}
+            onClick={() => earlier && setSelectedMonth(earlier)}
           >
             <ArrowLeft aria-hidden="true" />
           </Button>
@@ -192,7 +289,7 @@ export function BsMonthCalendar() {
             size="icon"
             aria-label="Next BS month"
             disabled={!later}
-            onClick={() => later && setViewMonth(later)}
+            onClick={() => later && setSelectedMonth(later)}
           >
             <ArrowRight aria-hidden="true" />
           </Button>
@@ -239,6 +336,41 @@ export function BsMonthCalendar() {
               <p className="mt-2 font-mono text-[10px] text-muted-foreground sm:text-xs">
                 {pad(cell.gregorian.month)}/{pad(cell.gregorian.date)}
               </p>
+              <div className="mt-2 space-y-1">
+                {cell.dateTasks.map((task) => {
+                  const isComplete = completionKeys.has(`${task._id}:${cell.dateKey}`);
+                  return (
+                    <button
+                      key={task._id}
+                      type="button"
+                      aria-pressed={isComplete}
+                      title={`${task.title} — ${isComplete ? "completed" : "mark complete"}`}
+                      onClick={() => void toggleCompletion({ taskId: task._id, bsDate: cell.dateKey })}
+                      className={`block w-full truncate border-l-2 px-1 text-left text-[10px] leading-4 focus-visible:outline-2 focus-visible:outline-ring ${isComplete ? "border-muted-foreground text-muted-foreground line-through" : "border-primary text-foreground hover:bg-primary/10"}`}
+                    >
+                      {task.title}
+                    </button>
+                  );
+                })}
+                {cell.dateEvents.map((event) => (
+                  event.url ? (
+                    <a
+                      key={event.id}
+                      href={event.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="block truncate border-l-2 border-accent px-1 text-[10px] leading-4 text-accent hover:underline"
+                      title={`Google Calendar: ${event.title}`}
+                    >
+                      {event.title}
+                    </a>
+                  ) : (
+                    <span key={event.id} className="block truncate border-l-2 border-accent px-1 text-[10px] leading-4 text-accent" title={`Google Calendar: ${event.title}`}>
+                      {event.title}
+                    </span>
+                  )
+                ))}
+              </div>
             </div>
           ) : (
             <div
