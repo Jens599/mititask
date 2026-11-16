@@ -13,6 +13,16 @@ type GoogleEvent = {
   htmlLink?: string;
 };
 
+type GoogleCalendar = {
+  id: string;
+  summary?: string;
+  backgroundColor?: string;
+  selected?: boolean;
+  hidden?: boolean;
+  primary?: boolean;
+  deleted?: boolean;
+};
+
 function kathmanduDateTime(value: string) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Kathmandu",
@@ -98,42 +108,72 @@ export async function GET(request: Request) {
     return jsonError("Google did not provide a calendar access token.", 409);
   }
 
-  const googleUrl = new URL(
-    "https://www.googleapis.com/calendar/v3/calendars/primary/events",
-  );
-  googleUrl.searchParams.set("timeMin", timeMin!);
-  googleUrl.searchParams.set("timeMax", timeMax!);
-  googleUrl.searchParams.set("singleEvents", "true");
-  googleUrl.searchParams.set("orderBy", "startTime");
-  googleUrl.searchParams.set("maxResults", "2500");
-
-  const googleResponse = await fetch(googleUrl, {
-    headers: { authorization: `Bearer ${tokenResult.accessToken}` },
+  const authorization = { authorization: `Bearer ${tokenResult.accessToken}` };
+  const calendarListUrl = new URL("https://www.googleapis.com/calendar/v3/users/me/calendarList");
+  calendarListUrl.searchParams.set("maxResults", "250");
+  const calendarListResponse = await fetch(calendarListUrl, {
+    headers: authorization,
     cache: "no-store",
   });
-  if (!googleResponse.ok) {
+  if (!calendarListResponse.ok) {
     return jsonError(
-      googleResponse.status === 403
-        ? "Google Calendar permission is missing. Reconnect Google Calendar."
-        : "Google Calendar could not be loaded. Try again shortly.",
-      googleResponse.status === 403 ? 403 : 502,
+      calendarListResponse.status === 403
+        ? "Google Calendar needs permission to read your selected calendars. Reconnect Google Calendar."
+        : "Your Google calendars could not be loaded. Try again shortly.",
+      calendarListResponse.status === 403 ? 403 : 502,
     );
   }
 
-  const googleData = (await googleResponse.json()) as { items?: GoogleEvent[] };
-  const events = (googleData.items ?? [])
-    .filter((event) => event.id && (event.start?.date || event.start?.dateTime))
-    .map((event) => ({
-      id: event.id,
-      title: event.summary?.trim() || "Untitled event",
-      start: event.start.date ?? kathmanduDateTime(event.start.dateTime!),
-      end: event.end?.date ?? kathmanduDateTime(event.end?.dateTime ?? event.start.dateTime!),
-      allDay: Boolean(event.start.date),
-      url: safeCalendarUrl(event.htmlLink),
-    }));
+  const calendarList = (await calendarListResponse.json()) as { items?: GoogleCalendar[] };
+  const calendars = (calendarList.items ?? []).filter(
+    (calendar) =>
+      calendar.id &&
+      !calendar.deleted &&
+      !calendar.hidden &&
+      (calendar.primary || calendar.selected !== false),
+  );
+  const calendarResults = await Promise.all(
+    calendars.map(async (calendar) => {
+      const googleUrl = new URL(
+        `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendar.id)}/events`,
+      );
+      googleUrl.searchParams.set("timeMin", timeMin!);
+      googleUrl.searchParams.set("timeMax", timeMax!);
+      googleUrl.searchParams.set("singleEvents", "true");
+      googleUrl.searchParams.set("orderBy", "startTime");
+      googleUrl.searchParams.set("maxResults", "2500");
+      const response = await fetch(googleUrl, {
+        headers: authorization,
+        cache: "no-store",
+      });
+      if (!response.ok) return { calendar, items: [] as GoogleEvent[], failed: true };
+      const data = (await response.json()) as { items?: GoogleEvent[] };
+      return { calendar, items: data.items ?? [], failed: false };
+    }),
+  );
+  if (calendarResults.every((result) => result.failed)) {
+    return jsonError("Google Calendar events could not be loaded. Reconnect Google Calendar and try again.", 502);
+  }
+
+  const events = calendarResults.flatMap(({ calendar, items }) =>
+    items
+      .filter((event) => event.id && (event.start?.date || event.start?.dateTime))
+      .map((event) => ({
+        id: `${calendar.id}:${event.id}`,
+        googleEventId: event.id,
+        calendarId: calendar.id,
+        calendarName: calendar.summary?.trim() || (calendar.primary ? "Primary calendar" : "Google Calendar"),
+        calendarColor: calendar.backgroundColor ?? null,
+        title: event.summary?.trim() || "Untitled event",
+        start: event.start.date ?? kathmanduDateTime(event.start.dateTime!),
+        end: event.end?.date ?? kathmanduDateTime(event.end?.dateTime ?? event.start.dateTime!),
+        allDay: Boolean(event.start.date),
+        url: safeCalendarUrl(event.htmlLink),
+      })),
+  );
 
   return Response.json(
-    { connected: true, events },
+    { connected: true, calendars: calendars.map(({ id, summary, backgroundColor }) => ({ id, name: summary ?? id, color: backgroundColor ?? null })), events },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

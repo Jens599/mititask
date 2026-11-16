@@ -6,7 +6,6 @@ import DateConverter from "@remotemerge/nepali-date-converter";
 import {
   ArrowLeft,
   ArrowRight,
-  CalendarDays,
   Check,
   Clock3,
   ExternalLink,
@@ -17,13 +16,6 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   bsDateKey,
   getKathmanduBsDateSnapshot,
@@ -60,6 +52,8 @@ type ImportedEvent = {
   end: string;
   allDay: boolean;
   url: string | null;
+  calendarName: string;
+  calendarColor: string | null;
 };
 type GoogleMonthResult = {
   monthKey: string;
@@ -245,7 +239,6 @@ export function BsMonthCalendar() {
         className="grid min-h-96 place-items-center border border-border bg-card p-8 text-center"
       >
         <div>
-          <CalendarDays aria-hidden="true" className="mx-auto size-7 text-primary" />
           <p className="mt-4 text-sm text-muted-foreground">
             Opening the Bikram Sambat calendar…
           </p>
@@ -368,54 +361,24 @@ export function BsMonthCalendar() {
 
   return (
     <section aria-label="Bikram Sambat calendar" className="space-y-4">
-      <div className="flex flex-col gap-4 border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="flex items-center gap-3">
-          <div className="hidden size-11 shrink-0 place-items-center border border-primary/40 bg-primary/5 text-primary sm:grid">
-            <CalendarDays aria-hidden="true" className="size-5" />
-          </div>
-          <div>
-            <p className="font-mono text-[9px] tracking-[0.2em] text-muted-foreground uppercase">
-              Bikram Sambat month
-            </p>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-              <Select
-                value={String(viewMonth.month)}
-                onValueChange={(value) => {
-                  if (value) changeMonth({ year: viewMonth.year, month: Number(value) });
-                }}
-              >
-                <SelectTrigger aria-label="Choose Bikram Sambat month" className="h-9 min-w-36 rounded-none border-transparent bg-transparent px-1 font-serif text-2xl shadow-none hover:bg-background focus-visible:ring-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-none border border-border">
-                  {BS_MONTHS.map((month, index) => (
-                    <SelectItem key={month} value={String(index + 1)}>{month}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <span className="font-serif text-2xl text-muted-foreground">/</span>
-              <Select
-                value={String(viewMonth.year)}
-                onValueChange={(value) => {
-                  if (value) changeMonth({ year: Number(value), month: viewMonth.month });
-                }}
-              >
-                <SelectTrigger aria-label="Choose Bikram Sambat year" className="h-9 min-w-24 rounded-none border-transparent bg-transparent px-1 font-serif text-2xl shadow-none hover:bg-background focus-visible:ring-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-none border border-border">
-                  {YEARS.map((year) => (
-                    <SelectItem key={year} value={year}>{year}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+      <div className="flex flex-col gap-5 border border-border border-l-2 border-l-primary bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+        <div className="min-w-0">
+          <p className="font-mono text-[9px] tracking-[0.2em] text-primary uppercase">Bikram Sambat calendar</p>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 className="font-serif text-3xl tracking-tight sm:text-4xl">{BS_MONTHS[viewMonth.month - 1]}</h2>
+            <span className="font-mono text-lg text-muted-foreground">{viewMonth.year}</span>
+            <span className="font-mono text-[9px] tracking-widest text-muted-foreground uppercase">{monthLength} days · Kathmandu</span>
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3 sm:justify-end">
-          <p className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
-            {monthLength} days <span className="text-border">/</span> Kathmandu
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+          <label className="sr-only" htmlFor="bs-calendar-month">Choose BS month</label>
+          <select id="bs-calendar-month" value={viewMonth.month} onChange={(event) => changeMonth({ year: viewMonth.year, month: Number(event.target.value) })} className="h-9 border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+            {BS_MONTHS.map((month, index) => <option key={month} value={index + 1}>{month}</option>)}
+          </select>
+          <label className="sr-only" htmlFor="bs-calendar-year">Choose BS year</label>
+          <select id="bs-calendar-year" value={viewMonth.year} onChange={(event) => changeMonth({ year: Number(event.target.value), month: viewMonth.month })} className="h-9 border border-border bg-background px-2 text-xs text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+            {YEARS.map((year) => <option key={year} value={year}>{year}</option>)}
+          </select>
           <div className="flex items-center gap-1">
             <Button
               variant="outline"
@@ -495,7 +458,7 @@ export function BsMonthCalendar() {
             role={currentGoogleResult?.error ? "status" : undefined}
             className={`font-mono text-[9px] tracking-wider uppercase ${currentGoogleResult?.error ? "text-destructive" : "text-muted-foreground"}`}
           >
-            Calendar import · {googleStatus}
+            Google calendars · {googleStatus}
           </p>
           {showGoogle && currentGoogleResult?.error ? (
             <>
@@ -549,7 +512,7 @@ export function BsMonthCalendar() {
                   return (
                     <td
                       key={cell.bsKey}
-                      className={`h-16 border-b border-r border-border p-0 align-top last:border-r-0 sm:h-32 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}
+                      className={`h-20 border-b border-r border-border p-0 align-top last:border-r-0 sm:h-36 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}
                     >
                       <button
                         type="button"
@@ -558,7 +521,7 @@ export function BsMonthCalendar() {
                         onClick={() => {
                           setSelectedDateValue(cell.bsKey);
                         }}
-                        className={`flex h-full min-h-16 w-full flex-col p-1 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-32 sm:p-2.5 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
+                        className={`flex h-full min-h-20 w-full flex-col p-1.5 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-36 sm:p-2 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
                       >
                         <span className="flex items-center justify-between gap-1">
                           <span className={`grid size-7 place-items-center font-mono text-sm ${cell.isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground"}`}>
@@ -570,21 +533,20 @@ export function BsMonthCalendar() {
                           {pad(cell.gregorian.month)}/{pad(cell.gregorian.date)}
                         </span>
                         {entryCount > 0 ? (
-                          <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-0.5 pt-1" aria-hidden="true">
-                            {cell.tasks.length > 0 ? (
-                              <span className="flex items-center gap-1">
-                                <span className={`size-1.5 ${cell.tasks.every((task) => completionKeys.has(`${task._id}:${cell.bsKey}`)) ? "bg-muted-foreground" : "bg-primary"}`} />
-                                <span className="hidden font-mono text-[9px] text-muted-foreground sm:inline">{cell.tasks.length} task{cell.tasks.length === 1 ? "" : "s"}</span>
-                                <span className="font-mono text-[9px] text-muted-foreground sm:hidden">{cell.tasks.length}</span>
-                              </span>
-                            ) : null}
-                            {cell.events.length > 0 ? (
-                              <span className="flex items-center gap-1">
-                                <span className="size-1.5 bg-accent" />
-                                <span className="hidden font-mono text-[9px] text-muted-foreground sm:inline">{cell.events.length} event{cell.events.length === 1 ? "" : "s"}</span>
-                                <span className="font-mono text-[9px] text-muted-foreground sm:hidden">{cell.events.length}</span>
-                              </span>
-                            ) : null}
+                          <span className="mt-auto hidden w-full space-y-1 overflow-hidden pt-1 sm:block" aria-hidden="true">
+                            {cell.tasks.slice(0, 1).map((task) => (
+                              <span key={task._id} className={`block truncate border-l-2 py-0.5 pl-1 font-sans text-[9px] leading-3 ${completionKeys.has(`${task._id}:${cell.bsKey}`) ? "border-muted-foreground text-muted-foreground line-through" : "border-primary text-foreground"}`}>{task.title}</span>
+                            ))}
+                            {cell.events.slice(0, 2).map((event) => (
+                              <span key={event.id} className="block truncate border-l-2 py-0.5 pl-1 font-sans text-[9px] leading-3 text-foreground" style={{ borderColor: event.calendarColor ?? "var(--accent)" }} title={`${event.calendarName}: ${event.title}`}>{event.title}</span>
+                            ))}
+                            {entryCount > 3 ? <span className="block font-mono text-[8px] text-muted-foreground">+{entryCount - 3} more</span> : null}
+                          </span>
+                        ) : null}
+                        {entryCount > 0 ? (
+                          <span className="mt-auto flex items-center gap-2 pt-1 sm:hidden" aria-hidden="true">
+                            {cell.tasks.length > 0 ? <span className="flex items-center gap-1"><span className="size-1.5 bg-primary" /><span className="font-mono text-[9px] text-muted-foreground">{cell.tasks.length}</span></span> : null}
+                            {cell.events.length > 0 ? <span className="flex items-center gap-1"><span className="size-1.5 bg-accent" /><span className="font-mono text-[9px] text-muted-foreground">{cell.events.length}</span></span> : null}
                           </span>
                         ) : null}
                       </button>
@@ -726,10 +688,11 @@ export function BsMonthCalendar() {
                     <li key={event.id} className="flex items-start justify-between gap-3 border-l-2 border-accent py-3 pl-3">
                       <div className="min-w-0">
                         <p className="text-[13px] text-foreground">{event.title}</p>
-                        <p className="mt-1 flex items-center gap-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
-                          <Clock3 aria-hidden="true" className="size-3" />
-                          {formatEventTime(event)}
-                        </p>
+                          <p className="mt-1 flex items-center gap-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
+                            <Clock3 aria-hidden="true" className="size-3" />
+                            {formatEventTime(event)}
+                          </p>
+                          <p className="mt-1 truncate font-mono text-[8px] tracking-wide text-muted-foreground uppercase">{event.calendarName}</p>
                       </div>
                       {event.url ? (
                         <a

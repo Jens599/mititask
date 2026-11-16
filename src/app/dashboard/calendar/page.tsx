@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function CalendarPage() {
   return (
-    <section className="mx-auto w-full max-w-7xl">
+    <section className="relative left-1/2 w-[calc(100vw-2rem)] max-w-[1700px] -translate-x-1/2">
       <div className="mb-7 flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-mono text-[10px] tracking-[0.22em] text-primary uppercase">
@@ -18,8 +18,8 @@ export default function CalendarPage() {
             Calendar
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-            Plan by Bikram Sambat. Gregorian dates translate each day; your
-            primary Google Calendar can sit alongside your reminders.
+          Plan by Bikram Sambat. Gregorian dates translate each day; selected
+          Google calendars and subscribed holidays sit alongside your tasks.
           </p>
         </div>
         <Link

@@ -7,6 +7,8 @@ import { authClient } from "@/lib/auth-client";
 const GOOGLE_SERVICE_SCOPES = [
   "https://www.googleapis.com/auth/tasks",
   "https://www.googleapis.com/auth/calendar.events.owned",
+  "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+  "https://www.googleapis.com/auth/calendar.events.readonly",
 ];
 
 export function GoogleServicesConnect() {
@@ -49,8 +51,9 @@ export function GoogleServicesConnect() {
         </p>
       ) : null}
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
-        MitiTask imports events from your primary Google Calendar and displays
-        them alongside your reminders. Imported events are read-only here.
+        MitiTask imports events from your selected Google calendars, including
+        subscribed holiday calendars, and displays them alongside reminders.
+        Imported events are read-only here.
         Google Tasks access is authorized separately from MitiTask sign-in.
       </p>
     </div>
