@@ -360,7 +360,7 @@ export function BsMonthCalendar() {
   }
 
   return (
-    <section aria-label="Bikram Sambat calendar" className="space-y-4">
+    <section aria-label="Bikram Sambat calendar" className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-col gap-3 border border-border bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="min-w-40 font-sans text-xl font-normal tracking-tight text-foreground">
@@ -406,9 +406,9 @@ export function BsMonthCalendar() {
         </p>
       ) : null}
 
-      <div className="grid gap-3 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
-      <div className="order-1 min-w-0 border border-border bg-card lg:order-2 lg:col-start-2 lg:row-start-1">
-        <table className="w-full table-fixed border-collapse" aria-label={`${BS_MONTHS[viewMonth.month - 1]} ${viewMonth.year} Bikram Sambat calendar`}>
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-stretch">
+      <div className="order-1 min-h-0 min-w-0 border border-border bg-card lg:order-2 lg:col-start-2 lg:row-start-1">
+        <table className="h-full w-full table-fixed border-collapse" aria-label={`${BS_MONTHS[viewMonth.month - 1]} ${viewMonth.year} Bikram Sambat calendar`}>
           <thead>
             <tr>
               {WEEKDAYS.map((weekday) => (

@@ -18,7 +18,7 @@ export default function DashboardLayout({
         <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 py-6 sm:px-7 sm:py-9 xl:px-10">
           <AuthGate configured={authConfigured}>{children}</AuthGate>
         </main>
-        <footer className="border-t border-border px-4 py-3 text-center font-mono text-[9px] tracking-[0.14em] text-muted-foreground uppercase sm:px-7 lg:text-left">
+        <footer className="border-t border-border px-4 py-1.5 text-center font-mono text-[8px] tracking-[0.12em] text-muted-foreground uppercase sm:px-7 lg:text-left">
           MitiTask <span className="mx-1 text-border">/</span> Bikram Sambat · Asia/Kathmandu
         </footer>
       </div>

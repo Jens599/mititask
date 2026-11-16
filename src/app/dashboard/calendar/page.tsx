@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function CalendarPage() {
   return (
-    <section className="w-full min-w-0 max-w-[1700px]">
+    <section className="flex w-full min-w-0 max-w-[1700px] flex-1 flex-col">
       <header className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border pb-3">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <p className="font-mono text-[9px] tracking-[0.16em] text-primary uppercase">
@@ -31,14 +31,6 @@ export default function CalendarPage() {
 
       <BsMonthCalendar />
 
-      <footer className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-border pt-3">
-        <p className="text-xs text-muted-foreground">
-          Tasks sync to Google when connected; imported events stay read-only.
-        </p>
-        <p className="font-mono text-[9px] tracking-[0.14em] text-muted-foreground uppercase">
-          Bikram Sambat · Kathmandu time
-        </p>
-      </footer>
     </section>
   );
 }
