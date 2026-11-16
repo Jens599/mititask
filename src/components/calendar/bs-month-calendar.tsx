@@ -485,7 +485,7 @@ export function BsMonthCalendar() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
-      <div className="min-w-0 border border-border bg-card">
+      <div className="min-w-0 border border-border bg-card lg:col-start-1 lg:row-start-1">
         <table className="w-full table-fixed border-collapse" aria-label={`${BS_MONTHS[viewMonth.month - 1]} ${viewMonth.year} Bikram Sambat calendar`}>
           <thead>
             <tr>
@@ -512,7 +512,7 @@ export function BsMonthCalendar() {
                   return (
                     <td
                       key={cell.bsKey}
-                      className={`h-20 border-b border-r border-border p-0 align-top last:border-r-0 sm:h-36 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}
+                      className={`h-20 border-b border-r border-border p-0 align-top last:border-r-0 sm:h-28 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}
                     >
                       <button
                         type="button"
@@ -521,7 +521,7 @@ export function BsMonthCalendar() {
                         onClick={() => {
                           setSelectedDateValue(cell.bsKey);
                         }}
-                        className={`flex h-full min-h-20 w-full flex-col p-1.5 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-36 sm:p-2 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
+                        className={`flex h-full min-h-20 w-full flex-col p-1.5 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-28 sm:p-2 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
                       >
                         <span className="flex items-center justify-between gap-1">
                           <span className={`grid size-7 place-items-center font-mono text-sm ${cell.isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground"}`}>
@@ -561,7 +561,7 @@ export function BsMonthCalendar() {
 
       <aside
         aria-labelledby="selected-day-title"
-        className="overflow-hidden border border-border border-t-2 border-t-primary bg-card lg:sticky lg:top-4"
+        className="self-start overflow-hidden border border-border border-t-2 border-t-primary bg-card lg:sticky lg:top-4 lg:col-start-2 lg:row-start-1"
       >
         <header className="border-b border-border bg-background px-5 py-5">
           <div className="flex items-start justify-between gap-4">
