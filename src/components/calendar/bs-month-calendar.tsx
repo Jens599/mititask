@@ -363,7 +363,7 @@ export function BsMonthCalendar() {
     <section aria-label="Bikram Sambat calendar" className="space-y-4">
       <div className="flex flex-col gap-3 border border-border bg-card px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:px-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="min-w-40 font-sans text-2xl font-normal tracking-tight text-foreground">
+          <h2 className="min-w-40 font-sans text-xl font-normal tracking-tight text-foreground">
             {BS_MONTHS[viewMonth.month - 1]} {viewMonth.year}
           </h2>
           <div className="flex items-center gap-1">
@@ -428,7 +428,7 @@ export function BsMonthCalendar() {
               <tr key={`week-${weekIndex}`}>
                 {week.map((cell, dayIndex) => {
                   if (!cell) {
-                    return <td key={`blank-${weekIndex}-${dayIndex}`} aria-hidden="true" className="h-16 border-b border-r border-border bg-background/30 last:border-r-0 sm:h-20" />;
+                    return <td key={`blank-${weekIndex}-${dayIndex}`} aria-hidden="true" className="h-14 border-b border-r border-border bg-background/30 last:border-r-0 sm:h-16" />;
                   }
                   const entryCount = cell.tasks.length + cell.events.length;
                   const visibleTasks = cell.tasks.slice(0, cell.tasks.length > 0 && cell.events.length > 0 ? 1 : 2);
@@ -437,7 +437,7 @@ export function BsMonthCalendar() {
                   return (
                     <td
                       key={cell.bsKey}
-                      className={`h-16 border-b border-r border-border p-0 align-top last:border-r-0 sm:h-20 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}
+                      className={`h-14 border-b border-r border-border p-0 align-top last:border-r-0 sm:h-16 ${cell.isToday ? "bg-primary/5" : "bg-card"}`}
                     >
                       <button
                         type="button"
@@ -446,7 +446,7 @@ export function BsMonthCalendar() {
                         onClick={() => {
                           setSelectedDateValue(cell.bsKey);
                         }}
-                        className={`flex h-full min-h-16 w-full flex-col p-1 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-20 sm:p-1.5 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
+                        className={`flex h-full min-h-14 w-full flex-col p-1 text-left transition-colors hover:bg-primary/5 focus-visible:relative focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-ring sm:min-h-16 sm:p-1.5 ${cell.isSelected ? "ring-1 ring-inset ring-primary/70" : ""}`}
                       >
                         <span className="flex items-center justify-between gap-1">
                           <span className={`grid size-7 place-items-center rounded-full font-mono text-sm ${cell.isToday ? "bg-primary font-semibold text-primary-foreground" : "text-foreground"}`}>
