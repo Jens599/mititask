@@ -1,4 +1,5 @@
 import { authRouteHandler } from "@/lib/auth-server";
+import { dedupeGoogleCalendarEvents } from "@/lib/google-calendar";
 
 type LinkedAccount = {
   id?: string;
@@ -171,17 +172,7 @@ export async function GET(request: Request) {
         url: safeCalendarUrl(event.htmlLink),
       })),
   );
-  const uniqueEvents = new Map<string, (typeof importedEvents)[number]>();
-  for (const event of importedEvents) {
-    const duplicateKey = [
-      event.title.normalize("NFKC").trim().toLocaleLowerCase(),
-      event.start,
-      event.end,
-      event.allDay ? "all-day" : "timed",
-    ].join("|");
-    if (!uniqueEvents.has(duplicateKey)) uniqueEvents.set(duplicateKey, event);
-  }
-  const events = [...uniqueEvents.values()];
+  const events = dedupeGoogleCalendarEvents(importedEvents);
 
   return Response.json(
     { connected: true, calendars: calendars.map(({ id, summary, backgroundColor }) => ({ id, name: summary ?? id, color: backgroundColor ?? null })), events },
