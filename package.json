@@ -10,8 +10,12 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@convex-dev/better-auth": "^0.13.0",
+    "@remotemerge/nepali-date-converter": "^1.2.7",
+    "better-auth": "~1.7.16",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
+    "convex": "^1.50.0",
     "lucide-react": "^1.73.0",
     "next": "16.4.6",
     "react": "19.3.0",

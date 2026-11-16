@@ -1,0 +1,58 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { authClient } from "@/lib/auth-client";
+
+const GOOGLE_SERVICE_SCOPES = [
+  "https://www.googleapis.com/auth/tasks",
+  "https://www.googleapis.com/auth/calendar.events.owned",
+];
+
+export function GoogleServicesConnect() {
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function connectGoogleServices() {
+    setError("");
+    setPending(true);
+
+    try {
+      const result = await authClient.linkSocial({
+        provider: "google",
+        scopes: GOOGLE_SERVICE_SCOPES,
+        callbackURL: "/dashboard/settings/integrations",
+        additionalParams: {
+          access_type: "offline",
+          prompt: "consent",
+        },
+      });
+
+      if (result.error) {
+        setError(result.error.message ?? "Google permissions could not be connected.");
+        setPending(false);
+      }
+    } catch {
+      setError("Google permissions could not be connected. Try again shortly.");
+      setPending(false);
+    }
+  }
+
+  return (
+    <div>
+      <Button onClick={connectGoogleServices} disabled={pending}>
+        {pending ? "Opening Google…" : "Connect Google Tasks + Calendar"}
+      </Button>
+      {error ? (
+        <p role="alert" className="mt-3 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+      <p className="mt-3 text-xs leading-5 text-muted-foreground">
+        This asks Google for permission to manage your tasks and events on
+        calendars you own. MitiTask sign-in and Google service access are
+        separate.
+      </p>
+    </div>
+  );
+}
