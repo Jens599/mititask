@@ -128,42 +128,44 @@ export function TaskList() {
           const isHigh = task.priority === "high";
 
           return (
-            <article key={task._id} className={`overflow-hidden border border-border bg-card ${isHigh ? "border-l-2 border-l-primary" : ""}`}>
+            <article key={task._id} className={`grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_3px_0_rgb(197_29_100_/_7%)] transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_6px_0_rgb(197_29_100_/_10%)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] ${isHigh ? "border-l-4 border-l-primary" : ""}`}>
               {editingId === task._id ? (
-                <TaskEditor
-                  task={task}
-                  onCancel={() => setEditingId(null)}
-                  onSave={async (values) => {
-                    await updateTask({ taskId: task._id, ...values });
-                    setEditingId(null);
-                    try {
-                      await syncTaskCalendar({
-                        taskId: String(task._id),
-                        title: values.title,
-                        description: values.description,
-                        startDate: values.startDate,
-                        endDate: values.endDate,
-                        frequency: values.frequency,
-                        reminderMinutes: values.reminderMinutes,
-                      });
-                    } catch (cause) {
-                      setError(`Task updated, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again."}`);
-                    }
-                  }}
-                />
+                <div className="col-span-full">
+                  <TaskEditor
+                    task={task}
+                    onCancel={() => setEditingId(null)}
+                    onSave={async (values) => {
+                      await updateTask({ taskId: task._id, ...values });
+                      setEditingId(null);
+                      try {
+                        await syncTaskCalendar({
+                          taskId: String(task._id),
+                          title: values.title,
+                          description: values.description,
+                          startDate: values.startDate,
+                          endDate: values.endDate,
+                          frequency: values.frequency,
+                          reminderMinutes: values.reminderMinutes,
+                        });
+                      } catch (cause) {
+                        setError(`Task updated, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again."}`);
+                      }
+                    }}
+                  />
+                </div>
               ) : (
                 <>
-                  <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:py-4">
+                  <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 border border-border bg-background px-2 py-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-2.5 py-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
                           <span className={`size-1.5 ${isHigh ? "bg-primary" : "bg-muted-foreground"}`} />
                           {task.frequency ?? "monthly"}
                         </span>
                         {isHigh ? <span className="font-mono text-[9px] tracking-wide text-primary uppercase">High priority</span> : null}
                         {task.endDate ? <span className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">Until {task.endDate}</span> : null}
                       </div>
-                      <h2 className="mt-2 break-words font-serif text-2xl leading-tight">{task.title}</h2>
+                      <h2 className="mt-2 break-words font-heading text-2xl leading-tight sm:text-[1.7rem]">{task.title}</h2>
                       {task.description ? (
                         <p className="mt-1 max-w-2xl whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
                           {task.description}
@@ -209,10 +211,10 @@ export function TaskList() {
                     </div>
                   </div>
 
-                  <div className="border-t border-border bg-background/40 px-4 py-3 sm:px-5">
-                    <div className="mb-2 flex items-center justify-between">
-                      <p className="font-mono text-[9px] tracking-[0.15em] text-muted-foreground uppercase">Upcoming occurrences</p>
-                      <span className="font-mono text-[9px] text-muted-foreground">{upcoming.length} shown</span>
+                  <div className="border-t border-border bg-secondary/35 px-4 py-4 sm:px-6 lg:border-l lg:border-t-0 lg:px-5 lg:py-5">
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="font-mono text-[9px] tracking-[0.15em] text-primary uppercase">Your upcoming dates</p>
+                      <span className="rounded-full bg-card px-2 py-1 font-mono text-[9px] text-muted-foreground">{upcoming.length} dates</span>
                     </div>
                     {upcoming.length === 0 ? (
                       <p className="py-2 text-xs text-muted-foreground">No upcoming dates in this task’s schedule.</p>
@@ -235,15 +237,15 @@ export function TaskList() {
                                 catch { setError("The occurrence could not be updated. Please try again."); }
                               }}
                               aria-pressed={completed}
-                              className={`group flex min-w-0 items-center gap-3 border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                              className={`group flex min-h-14 min-w-0 items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 ${
                                 completed
-                                  ? "border-border bg-card/60"
+                                  ? "border-border bg-card/70"
                                   : index === 0
-                                    ? "border-primary/40 bg-primary/10 hover:bg-primary/15"
-                                    : "border-border bg-card hover:border-primary/40"
+                                    ? "border-primary/30 bg-[#ffe0ec] hover:bg-[#ffd2e3]"
+                                    : "border-border bg-card hover:border-primary/35"
                               }`}
                             >
-                              <span className={`grid size-9 shrink-0 place-items-center font-mono text-lg ${completed ? "bg-muted text-muted-foreground" : index === 0 ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
+                              <span className={`grid size-10 shrink-0 place-items-center rounded-xl font-heading text-xl ${completed ? "bg-muted text-muted-foreground" : index === 0 ? "bg-primary text-primary-foreground shadow-[0_2px_0_rgb(117_20_61_/_25%)]" : "bg-secondary text-secondary-foreground"}`}>
                                 {bs.day}
                               </span>
                               <span className="min-w-0 flex-1">
