@@ -128,7 +128,7 @@ export function TaskList() {
           const isHigh = task.priority === "high";
 
           return (
-            <article key={task._id} className={`overflow-hidden border border-border bg-card ${isHigh ? "border-l-2 border-l-primary" : ""}`}>
+            <article key={task._id} className={`overflow-hidden border border-border bg-card/90 transition-colors hover:border-border/80 ${isHigh ? "border-l-2 border-l-primary" : ""}`}>
               {editingId === task._id ? (
                 <TaskEditor
                   task={task}
@@ -153,7 +153,7 @@ export function TaskList() {
                 />
               ) : (
                 <>
-                  <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:px-5 sm:py-4">
+                  <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 border border-border bg-background px-2 py-1 font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
@@ -163,7 +163,7 @@ export function TaskList() {
                         {isHigh ? <span className="font-mono text-[9px] tracking-wide text-primary uppercase">High priority</span> : null}
                         {task.endDate ? <span className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">Until {task.endDate}</span> : null}
                       </div>
-                      <h2 className="mt-2 break-words font-serif text-2xl leading-tight">{task.title}</h2>
+                      <h2 className="mt-2 break-words font-heading text-2xl leading-tight sm:text-[1.7rem]">{task.title}</h2>
                       {task.description ? (
                         <p className="mt-1 max-w-2xl whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
                           {task.description}
@@ -209,7 +209,7 @@ export function TaskList() {
                     </div>
                   </div>
 
-                  <div className="border-t border-border bg-background/40 px-4 py-3 sm:px-5">
+                  <div className="border-t border-border bg-background/50 px-4 py-4 sm:px-6">
                     <div className="mb-2 flex items-center justify-between">
                       <p className="font-mono text-[9px] tracking-[0.15em] text-muted-foreground uppercase">Upcoming occurrences</p>
                       <span className="font-mono text-[9px] text-muted-foreground">{upcoming.length} shown</span>
@@ -235,7 +235,7 @@ export function TaskList() {
                                 catch { setError("The occurrence could not be updated. Please try again."); }
                               }}
                               aria-pressed={completed}
-                              className={`group flex min-w-0 items-center gap-3 border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                              className={`group flex min-h-14 min-w-0 items-center gap-3 border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 ${
                                 completed
                                   ? "border-border bg-card/60"
                                   : index === 0

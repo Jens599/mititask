@@ -22,16 +22,16 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
 
   return (
     <>
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-card/60 p-4 lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/45 p-5 lg:flex">
         <Link href="/dashboard" className="flex items-center gap-3 px-2 py-3">
           <BrandIcon size={36} className="size-9" />
           <span>
-            <span className="block text-xs font-bold tracking-[0.18em]">MITITASK</span>
+            <span className="block text-xs font-bold tracking-[0.2em]">MITITASK</span>
             <span className="mt-1 block font-mono text-[9px] tracking-wider text-muted-foreground uppercase">Planning desk</span>
           </span>
         </Link>
 
-        <p className="mb-2 mt-8 px-3 font-mono text-[9px] tracking-[0.18em] text-muted-foreground uppercase">
+        <p className="mb-3 mt-10 px-3 font-mono text-[9px] tracking-[0.18em] text-muted-foreground uppercase">
           Workspace
         </p>
         <nav aria-label="Main navigation" className="space-y-1">
@@ -42,7 +42,7 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-10 items-center gap-3 border-l-2 px-3 text-sm transition-colors ${
+                className={`flex h-11 items-center gap-3 border-l-2 px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 ${
                   active
                     ? "border-primary bg-primary/10 text-foreground"
                     : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground"
@@ -65,7 +65,7 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
         </div>
       </aside>
 
-      <div className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur lg:hidden">
+      <div className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <Link href="/dashboard" className="flex items-center gap-2.5">
             <BrandIcon size={32} className="size-8" />
@@ -81,7 +81,7 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex h-8 shrink-0 items-center gap-2 border px-3 text-xs ${
+                className={`inline-flex h-10 shrink-0 items-center gap-2 border px-3 text-xs focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 ${
                   active
                     ? "border-primary/40 bg-primary/10 text-foreground"
                     : "border-transparent text-muted-foreground hover:bg-muted"
