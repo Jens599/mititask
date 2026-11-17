@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, MoonStar } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { AuthForm } from "@/components/auth/auth-form";
+import { BrandIcon } from "@/components/brand-icon";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -21,9 +22,7 @@ export default function SignInPage() {
           className="flex items-center gap-3 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
-          <span className="grid size-8 place-items-center border border-primary/50 text-primary">
-            <MoonStar aria-hidden="true" className="size-4" />
-          </span>
+          <BrandIcon size={32} className="size-8" />
           <span className="font-bold tracking-[0.18em] text-foreground">MITITASK</span>
         </Link>
       </header>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowUpRight, MoonStar } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
+import { BrandIcon } from "@/components/brand-icon";
 
 export default function Home() {
   return (
@@ -12,9 +13,7 @@ export default function Home() {
       <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-6 sm:px-10">
         <header className="flex h-20 items-center justify-between border-b border-border">
           <Link href="/" className="flex items-center gap-3" aria-label="MitiTask home">
-            <span className="grid size-9 place-items-center border border-primary/50 text-primary">
-              <MoonStar aria-hidden="true" className="size-5" />
-            </span>
+            <BrandIcon size={36} className="size-9" />
             <span className="text-sm font-bold tracking-[0.2em]">MITITASK</span>
           </Link>
           <nav aria-label="Account" className="flex items-center gap-4">

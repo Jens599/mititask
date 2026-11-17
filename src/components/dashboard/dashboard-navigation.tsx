@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, ClipboardList, PlugZap, MoonStar } from "lucide-react";
+import { CalendarDays, ClipboardList, PlugZap } from "lucide-react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { BrandIcon } from "@/components/brand-icon";
 
 const links = [
   { href: "/dashboard", label: "Tasks", icon: ClipboardList },
@@ -18,9 +19,7 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
     <>
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-card/60 p-4 lg:flex">
         <Link href="/dashboard" className="flex items-center gap-3 px-2 py-3">
-          <span className="grid size-9 place-items-center border border-primary/50 bg-primary/5 text-primary">
-            <MoonStar aria-hidden="true" className="size-4" />
-          </span>
+          <BrandIcon size={36} className="size-9" />
           <span>
             <span className="block text-xs font-bold tracking-[0.18em]">MITITASK</span>
             <span className="mt-1 block font-mono text-[9px] tracking-wider text-muted-foreground uppercase">Planning desk</span>
@@ -64,9 +63,7 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
       <div className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <Link href="/dashboard" className="flex items-center gap-2.5">
-            <span className="grid size-8 place-items-center border border-primary/50 text-primary">
-              <MoonStar aria-hidden="true" className="size-4" />
-            </span>
+            <BrandIcon size={32} className="size-8" />
             <span className="text-xs font-bold tracking-[0.18em]">MITITASK</span>
           </Link>
           <SignOutButton configured={configured} />
