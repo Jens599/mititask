@@ -22,12 +22,12 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
 
   return (
     <>
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/45 p-5 lg:flex">
-        <Link href="/dashboard" className="flex items-center gap-3 px-2 py-3">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/80 p-5 lg:flex">
+        <Link href="/dashboard" className="flex items-center gap-3 rounded-2xl border border-border bg-background px-3 py-3 shadow-[0_3px_0_rgb(197_29_100_/_8%)]">
           <BrandIcon size={36} className="size-9" />
           <span>
-            <span className="block text-xs font-bold tracking-[0.2em]">MITITASK</span>
-            <span className="mt-1 block font-mono text-[9px] tracking-wider text-muted-foreground uppercase">Planning desk</span>
+            <span className="block font-heading text-lg font-semibold tracking-tight text-primary">MITITASK</span>
+            <span className="mt-0.5 block font-mono text-[9px] tracking-wider text-muted-foreground uppercase">Your date diary</span>
           </span>
         </Link>
 
@@ -42,10 +42,10 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-11 items-center gap-3 border-l-2 px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 ${
+                className={`flex h-11 items-center gap-3 rounded-xl border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 ${
                   active
-                    ? "border-primary bg-primary/10 text-foreground"
-                    : "border-transparent text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                    ? "border-primary/20 bg-secondary font-medium text-primary shadow-[0_2px_0_rgb(197_29_100_/_10%)]"
+                    : "border-transparent text-muted-foreground hover:border-border hover:bg-background hover:text-foreground"
                 }`}
               >
                 <Icon aria-hidden="true" className={`size-4 ${active ? "text-primary" : ""}`} />
@@ -65,11 +65,11 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
         </div>
       </aside>
 
-      <div className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 lg:hidden">
+      <div className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/90 lg:hidden">
         <div className="flex h-14 items-center justify-between px-4">
           <Link href="/dashboard" className="flex items-center gap-2.5">
             <BrandIcon size={32} className="size-8" />
-            <span className="text-xs font-bold tracking-[0.18em]">MITITASK</span>
+            <span className="font-heading text-lg font-semibold tracking-tight text-primary">MITITASK</span>
           </Link>
           <SignOutButton configured={configured} />
         </div>

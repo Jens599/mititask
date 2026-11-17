@@ -154,9 +154,9 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
         <ArrowLeft aria-hidden="true" className="size-3.5" /> Back to tasks
       </Link>
 
-      <header className="mb-6 mt-5 border-b border-border pb-5">
-        <p className="font-mono text-[9px] tracking-[0.2em] text-primary uppercase">New task</p>
-        <h1 className="mt-1 font-serif text-4xl tracking-tight sm:text-5xl">Make a little room.</h1>
+      <header className="mb-6 mt-5 rounded-2xl border border-primary/15 bg-card px-5 py-5 shadow-[0_4px_0_rgb(197_29_100_/_8%)] sm:px-7">
+        <p className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 font-mono text-[9px] tracking-[0.16em] text-primary uppercase"><span aria-hidden="true">✿</span> New task</p>
+        <h1 className="mt-2 font-heading text-4xl tracking-tight text-foreground sm:text-5xl">Make a little room.</h1>
         <p className="mt-2 max-w-xl text-sm leading-5 text-muted-foreground">
           Pick the first BS date. We’ll keep the rhythm and its Gregorian dates in view.
         </p>
@@ -164,9 +164,9 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
 
       <form onSubmit={handleSubmit} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="space-y-4">
-          <section className="border border-border bg-card p-4 sm:p-5">
+          <section className="bubble-panel p-4 sm:p-5">
             <div className="mb-4 flex items-center gap-3">
-              <span className="grid size-8 place-items-center border border-primary/40 bg-primary/5 text-primary"><span className="font-mono text-xs">01</span></span>
+              <span className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-secondary text-primary"><span className="font-mono text-xs">01</span></span>
               <div>
                 <h2 className="text-sm font-medium">What needs remembering?</h2>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">Keep the title short and recognizable.</p>
@@ -200,9 +200,9 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
             </label>
           </section>
 
-          <section className="border border-border bg-card p-4 sm:p-5">
+          <section className="bubble-panel p-4 sm:p-5">
             <div className="mb-4 flex items-center gap-3">
-              <span className="grid size-8 place-items-center border border-primary/40 bg-primary/5 text-primary"><span className="font-mono text-xs">02</span></span>
+              <span className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-secondary text-primary"><span className="font-mono text-xs">02</span></span>
               <div>
                 <h2 className="text-sm font-medium">First occurrence</h2>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">Your BS date anchors the schedule.</p>
@@ -228,9 +228,9 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
             </div>
           </section>
 
-          <section className="border border-border bg-card p-4 sm:p-5">
+          <section className="bubble-panel p-4 sm:p-5">
             <div className="mb-4 flex items-center gap-3">
-              <span className="grid size-8 place-items-center border border-primary/40 bg-primary/5 text-primary"><span className="font-mono text-xs">03</span></span>
+              <span className="grid size-9 place-items-center rounded-xl border border-primary/25 bg-secondary text-primary"><span className="font-mono text-xs">03</span></span>
               <div>
                 <h2 className="text-sm font-medium">Choose its rhythm</h2>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">Shorter BS months skip days that don’t exist.</p>
@@ -238,7 +238,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {FREQUENCIES.map((item) => (
-                <label key={item.value} className={`flex cursor-pointer items-start gap-3 border p-3 transition-colors ${frequency === item.value ? "border-primary/60 bg-primary/5" : "border-border hover:border-primary/30"}`}>
+                <label key={item.value} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${frequency === item.value ? "border-primary/40 bg-secondary/70" : "border-border hover:border-primary/30 hover:bg-secondary/30"}`}>
                   <input type="radio" name="frequency" value={item.value} checked={frequency === item.value} onChange={() => setFrequency(item.value)} className="mt-0.5 accent-[var(--primary)]" />
                   <span>
                     <span className="block text-xs font-medium text-foreground">{item.label}</span>
@@ -288,22 +288,22 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
         </div>
 
         <aside className="space-y-3 lg:sticky lg:top-5">
-          <div className="overflow-hidden border border-primary/40 bg-card">
-            <div className="flex items-center justify-between border-b border-border bg-background px-4 py-3">
-              <p className="font-mono text-[9px] tracking-[0.16em] text-primary uppercase">Date ticket</p>
+          <div className="overflow-hidden rounded-2xl border-2 border-primary/25 bg-card shadow-[0_5px_0_rgb(197_29_100_/_10%)]">
+            <div className="flex items-center justify-between border-b border-border bg-secondary/60 px-4 py-3">
+              <p className="font-mono text-[9px] tracking-[0.16em] text-primary uppercase">✿ Date ticket</p>
               <MoonStar aria-hidden="true" className="size-4 text-primary" />
             </div>
             {preview ? (
               <div className="p-5">
                 <p className="font-mono text-[9px] tracking-[0.14em] text-muted-foreground uppercase">First occurrence · BS</p>
                 <div className="mt-3 flex items-end gap-3">
-                  <span className="font-mono text-6xl leading-none text-primary">{start?.day}</span>
+                  <span className="grid size-20 place-items-center rounded-[1.35rem] bg-primary font-heading text-5xl leading-none text-primary-foreground shadow-[0_5px_0_rgb(117_20_61_/_22%)]">{start?.day}</span>
                   <div className="pb-1">
                     <p className="font-serif text-xl leading-tight">{MONTHS[(start?.month ?? 1) - 1]}</p>
                     <p className="mt-0.5 font-mono text-xs text-muted-foreground">{start?.year}</p>
                   </div>
                 </div>
-                <div className="mt-5 border-t border-dashed border-border pt-3">
+                <div className="mt-5 border-t-2 border-dashed border-border pt-3">
                   <p className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">Gregorian equivalent</p>
                   <p className="mt-1 text-sm text-foreground">{preview.gregorian}</p>
                 </div>
@@ -317,7 +317,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
             )}
           </div>
 
-          <div className="border border-border bg-card p-4">
+          <div className="bubble-panel p-4">
             <p className="text-xs font-medium">Google Calendar</p>
             <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
               When connected, all scheduled occurrences sync automatically. Editing updates them; deleting removes them.
@@ -328,7 +328,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
           </div>
 
           {error ? <p role="alert" className="border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">{error}</p> : null}
-          <Button type="submit" disabled={pending || !start || Boolean(savedTaskId)} className="h-11 w-full">
+          <Button type="submit" disabled={pending || !start || Boolean(savedTaskId)} className="h-12 w-full rounded-full shadow-[0_4px_0_rgb(117_20_61_/_22%)]">
             {pending ? "Saving task…" : savedTaskId ? "Task saved" : "Save task"}
           </Button>
           {savedTaskId ? (
