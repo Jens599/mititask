@@ -8,6 +8,7 @@ import { api } from "../../../convex/_generated/api";
 import { ArrowLeft, ArrowRight, CalendarDays, MoonStar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GoogleCalendarSettingsLink } from "@/components/auth/google-calendar-settings-link";
+import { reminderMinutesFromSetting, TASK_REMINDER_OPTIONS } from "@/lib/task-reminders";
 import {
   bsDateKey,
   bsMonthLength,
@@ -39,11 +40,13 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
   );
   const initialDate = selectedDate && parseBsDateKey(selectedDate) ? selectedDate : todayValue;
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [startValue, setStartValue] = useState(initialDate);
   const [frequency, setFrequency] = useState<TaskFrequency>("monthly");
   const [duration, setDuration] = useState("3");
   const [customEnd, setCustomEnd] = useState("");
   const [priority, setPriority] = useState<TaskPriority>("normal");
+  const [reminderSetting, setReminderSetting] = useState("default");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [savedTaskId, setSavedTaskId] = useState<string | null>(null);
@@ -92,14 +95,31 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
     setError("");
     let createdTaskId: string | null = null;
     try {
-      const taskId = await createTask({ title, startDate: startValue, frequency, endDate: endValue, priority });
+      const reminderMinutes = reminderMinutesFromSetting(reminderSetting);
+      const taskId = await createTask({
+        title,
+        description: description || undefined,
+        startDate: startValue,
+        frequency,
+        endDate: endValue,
+        priority,
+        reminderMinutes,
+      });
       createdTaskId = String(taskId);
       setSavedTaskId(String(taskId));
       const response = await fetch("/api/google/calendar/tasks", {
         method: "POST",
         credentials: "same-origin",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ taskId, title, startDate: startValue, endDate: endValue, frequency }),
+        body: JSON.stringify({
+          taskId,
+          title,
+          description,
+          startDate: startValue,
+          endDate: endValue,
+          frequency,
+          reminderMinutes,
+        }),
       });
       const syncResult = await response.json() as { error?: string };
       if (!response.ok) {
@@ -163,6 +183,21 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
               placeholder="e.g. Salary day"
               className="h-12 w-full border border-input bg-background px-4 text-base outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
             />
+            <label htmlFor="task-description" className="mt-3 block space-y-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+              Description <span className="font-normal normal-case tracking-normal">(optional)</span>
+              <textarea
+                id="task-description"
+                maxLength={1000}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Add helpful context for this task"
+                rows={3}
+                className="w-full resize-y border border-input bg-background px-3 py-2 text-sm normal-case tracking-normal text-foreground placeholder:text-muted-foreground/70 focus-visible:outline-2 focus-visible:outline-ring"
+              />
+              <span className="block text-[9px] font-normal normal-case tracking-normal">
+                Also included in the matching Google Calendar events.
+              </span>
+            </label>
           </section>
 
           <section className="border border-border bg-card p-4 sm:p-5">
@@ -228,6 +263,21 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
                 </fieldset>
               ) : null}
             </div>
+            <label className="mt-3 block space-y-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
+              Google Calendar notification
+              <select
+                value={reminderSetting}
+                onChange={(event) => setReminderSetting(event.target.value)}
+                className="h-10 w-full border border-input bg-background px-3 text-sm normal-case tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                {TASK_REMINDER_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </select>
+              <span className="block text-[9px] font-normal normal-case tracking-normal">
+                Applies to each synced all-day occurrence. Your Calendar default is used unless overridden.
+              </span>
+            </label>
             {frequency !== "once" && duration === "custom" ? (
               <label className="mt-3 block space-y-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
                 Repeat until · BS date

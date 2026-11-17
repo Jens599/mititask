@@ -106,10 +106,12 @@ function addBsMonths(date: BsDate, months: number) {
 
 function validateTask(
   title: string,
+  description: string | undefined,
   startDate: string,
   frequency: Frequency,
   endDate: string | undefined,
   priority: Priority,
+  reminderMinutes: number | undefined,
 ) {
   const cleanTitle = title.trim();
   if (!cleanTitle || cleanTitle.length > 120) {
@@ -128,7 +130,17 @@ function validateTask(
   if (priority !== "normal" && priority !== "high") {
     throw new ConvexError("Choose a valid task priority.");
   }
-  return { title: cleanTitle, start, endDate };
+  const cleanDescription = description?.trim();
+  if (cleanDescription && cleanDescription.length > 1000) {
+    throw new ConvexError("Task descriptions must be 1,000 characters or fewer.");
+  }
+  if (
+    reminderMinutes !== undefined &&
+    ![-1, 0, 10, 30, 60, 1440].includes(reminderMinutes)
+  ) {
+    throw new ConvexError("Choose a valid reminder setting.");
+  }
+  return { title: cleanTitle, description: cleanDescription || undefined, start, endDate };
 }
 
 export const list = query({
@@ -157,6 +169,7 @@ export const listCompletions = query({
 export const create = mutation({
   args: {
     title: v.string(),
+    description: v.optional(v.string()),
     startDate: v.string(),
     frequency: v.union(
       v.literal("once"),
@@ -166,25 +179,30 @@ export const create = mutation({
     ),
     endDate: v.optional(v.string()),
     priority: v.union(v.literal("normal"), v.literal("high")),
+    reminderMinutes: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     const validated = validateTask(
       args.title,
+      args.description,
       args.startDate,
       args.frequency,
       args.endDate,
       args.priority,
+      args.reminderMinutes,
     );
     const now = Date.now();
     return await ctx.db.insert("tasks", {
       ownerId: user._id,
       title: validated.title,
+      description: validated.description,
       bsDay: validated.start.day,
       startDate: args.startDate,
       frequency: args.frequency,
       endDate: validated.endDate,
       priority: args.priority,
+      reminderMinutes: args.reminderMinutes,
       createdAt: now,
       updatedAt: now,
     });
@@ -195,6 +213,7 @@ export const update = mutation({
   args: {
     taskId: v.id("tasks"),
     title: v.string(),
+    description: v.optional(v.string()),
     startDate: v.string(),
     frequency: v.union(
       v.literal("once"),
@@ -204,6 +223,7 @@ export const update = mutation({
     ),
     endDate: v.optional(v.string()),
     priority: v.union(v.literal("normal"), v.literal("high")),
+    reminderMinutes: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
@@ -213,18 +233,22 @@ export const update = mutation({
     }
     const validated = validateTask(
       args.title,
+      args.description,
       args.startDate,
       args.frequency,
       args.endDate,
       args.priority,
+      args.reminderMinutes,
     );
     await ctx.db.patch(args.taskId, {
       title: validated.title,
+      description: validated.description,
       bsDay: validated.start.day,
       startDate: args.startDate,
       frequency: args.frequency,
       endDate: validated.endDate,
       priority: args.priority,
+      reminderMinutes: args.reminderMinutes,
       updatedAt: Date.now(),
     });
   },

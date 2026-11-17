@@ -5,6 +5,7 @@ export default defineSchema({
   tasks: defineTable({
     ownerId: v.string(),
     title: v.string(),
+    description: v.optional(v.string()),
     bsDay: v.number(),
     startDate: v.optional(v.string()),
     endDate: v.optional(v.string()),
@@ -17,6 +18,7 @@ export default defineSchema({
       ),
     ),
     priority: v.optional(v.union(v.literal("normal"), v.literal("high"))),
+    reminderMinutes: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_owner", ["ownerId"]),

@@ -60,13 +60,25 @@ export async function POST(request: Request) {
     const body = await request.json() as {
       taskId?: unknown;
       title?: unknown;
+      description?: unknown;
       startDate?: unknown;
       endDate?: unknown;
       frequency?: unknown;
+      reminderMinutes?: unknown;
     };
     const taskId = validateTaskId(body.taskId);
     if (typeof body.title !== "string" || !body.title.trim() || body.title.length > 120) {
       return Response.json({ error: "A valid task name is required." }, { status: 400 });
+    }
+    if (body.description !== undefined && (typeof body.description !== "string" || body.description.length > 1000)) {
+      return Response.json({ error: "Task descriptions must be 1,000 characters or fewer." }, { status: 400 });
+    }
+    const validReminderMinutes = [-1, 0, 10, 30, 60, 1440];
+    if (body.reminderMinutes !== undefined && (
+      typeof body.reminderMinutes !== "number" ||
+      !validReminderMinutes.includes(body.reminderMinutes)
+    )) {
+      return Response.json({ error: "Choose a valid Google Calendar notification." }, { status: 400 });
     }
     if (typeof body.startDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.startDate)) {
       return Response.json({ error: "A valid BS start date is required." }, { status: 400 });
@@ -116,8 +128,19 @@ export async function POST(request: Request) {
       const startDate = `${ad.year}-${String(ad.month).padStart(2, "0")}-${String(ad.day).padStart(2, "0")}`;
       const event = {
         summary: body.title.trim(),
+        ...(typeof body.description === "string" && body.description.trim()
+          ? { description: body.description.trim() }
+          : {}),
         start: { date: startDate },
         end: { date: nextDate(ad) },
+        reminders: body.reminderMinutes === undefined
+          ? { useDefault: true }
+          : body.reminderMinutes === -1
+            ? { useDefault: false, overrides: [] }
+            : {
+                useDefault: false,
+                overrides: [{ method: "popup", minutes: body.reminderMinutes }],
+              },
         extendedProperties: {
           private: {
             mititaskKey: `${taskId}:${bsDate}`,

@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { reminderLabelFromMinutes, reminderMinutesFromSetting, reminderSettingFromMinutes, TASK_REMINDER_OPTIONS } from "@/lib/task-reminders";
 import {
   bsDateKey,
   endDateForBsDuration,
@@ -33,9 +34,11 @@ const MONTHS = ["Baishakh", "Jestha", "Ashadh", "Shrawan", "Bhadra", "Ashwin", "
 async function syncTaskCalendar(task: {
   taskId: string;
   title: string;
+  description?: string;
   startDate: string;
   endDate?: string;
   frequency: TaskFrequency;
+  reminderMinutes?: number;
 }) {
   const response = await fetch("/api/google/calendar/tasks", {
     method: "POST",
@@ -137,9 +140,11 @@ export function TaskList() {
                       await syncTaskCalendar({
                         taskId: String(task._id),
                         title: values.title,
+                        description: values.description,
                         startDate: values.startDate,
                         endDate: values.endDate,
                         frequency: values.frequency,
+                        reminderMinutes: values.reminderMinutes,
                       });
                     } catch (cause) {
                       setError(`Task updated, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again."}`);
@@ -159,9 +164,19 @@ export function TaskList() {
                         {task.endDate ? <span className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">Until {task.endDate}</span> : null}
                       </div>
                       <h2 className="mt-2 break-words font-serif text-2xl leading-tight">{task.title}</h2>
+                      {task.description ? (
+                        <p className="mt-1 max-w-2xl whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
+                          {task.description}
+                        </p>
+                      ) : null}
                       <p className="mt-1 text-xs text-muted-foreground">
                         Starts {task.startDate ? `BS ${task.startDate}` : `on BS day ${task.bsDay}`}
                       </p>
+                      {task.reminderMinutes !== undefined ? (
+                        <p className="mt-1 text-[10px] text-muted-foreground">
+                          Google Calendar · {reminderLabelFromMinutes(task.reminderMinutes)}
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -257,11 +272,12 @@ function TaskEditor({
   onCancel,
   onSave,
 }: {
-  task: { title: string; bsDay: number; startDate?: string; endDate?: string; frequency?: TaskFrequency; priority?: TaskPriority };
+  task: { title: string; description?: string; bsDay: number; startDate?: string; endDate?: string; frequency?: TaskFrequency; priority?: TaskPriority; reminderMinutes?: number };
   onCancel: () => void;
-  onSave: (values: { title: string; startDate: string; endDate?: string; frequency: TaskFrequency; priority: TaskPriority }) => Promise<void>;
+  onSave: (values: { title: string; description?: string; startDate: string; endDate?: string; frequency: TaskFrequency; priority: TaskPriority; reminderMinutes?: number }) => Promise<void>;
 }) {
   const [title, setTitle] = useState(task.title);
+  const [description, setDescription] = useState(task.description ?? "");
   const [frequency, setFrequency] = useState<TaskFrequency>(task.frequency ?? "monthly");
   const [startDate, setStartDate] = useState(task.startDate ?? getKathmanduBsDateSnapshot());
   const [endDate, setEndDate] = useState(task.endDate ?? (frequency === "once" ? "" : (() => {
@@ -269,6 +285,7 @@ function TaskEditor({
     return start ? bsDateKey(endDateForBsDuration(start, 12)) : "";
   })()));
   const [priority, setPriority] = useState<TaskPriority>(task.priority ?? "normal");
+  const [reminderSetting, setReminderSetting] = useState(reminderSettingFromMinutes(task.reminderMinutes));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
@@ -280,7 +297,15 @@ function TaskEditor({
         setPending(true);
         setError("");
         try {
-          await onSave({ title, startDate, endDate: frequency === "once" ? undefined : endDate || undefined, frequency, priority });
+          await onSave({
+            title,
+            description: description || undefined,
+            startDate,
+            endDate: frequency === "once" ? undefined : endDate || undefined,
+            frequency,
+            priority,
+            reminderMinutes: reminderMinutesFromSetting(reminderSetting),
+          });
         } catch {
           setError("Changes could not be saved.");
           setPending(false);
@@ -290,6 +315,10 @@ function TaskEditor({
       <label className="space-y-1.5 text-xs font-medium text-muted-foreground sm:col-span-2">
         Task name
         <input required maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
+      </label>
+      <label className="space-y-1.5 text-xs font-medium text-muted-foreground sm:col-span-2">
+        Description · optional
+        <textarea maxLength={1000} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} className="w-full border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
       </label>
       <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
         First BS date · YYYY-MM-DD
@@ -311,6 +340,12 @@ function TaskEditor({
         Priority
         <select value={priority} onChange={(event) => setPriority(event.target.value as TaskPriority)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring">
           <option value="normal">Normal</option><option value="high">High</option>
+        </select>
+      </label>
+      <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+        Google Calendar notification
+        <select value={reminderSetting} onChange={(event) => setReminderSetting(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          {TASK_REMINDER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       </label>
       <div className="flex items-end gap-2">
