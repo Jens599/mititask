@@ -21,20 +21,17 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
     : links.filter((link) => link.href !== "/dashboard/settings/integrations");
 
   return (
-    <>
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-card/80 p-5 lg:flex">
-        <Link href="/dashboard" className="flex items-center gap-3 rounded-2xl border border-border bg-background px-3 py-3 shadow-[0_3px_0_rgb(197_29_100_/_8%)]">
-          <BrandIcon size={36} className="size-9" />
+    <header className="sticky top-0 z-30 border-b border-border bg-card/95 shadow-[0_3px_0_rgb(197_29_100_/_6%)] backdrop-blur supports-[backdrop-filter]:bg-card/90">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-center gap-x-8 gap-y-0 px-4 sm:px-8 xl:px-12">
+        <Link href="/dashboard" className="flex min-h-[4.25rem] shrink-0 items-center gap-3">
+          <BrandIcon size={38} className="size-[38px]" />
           <span>
-            <span className="block font-heading text-lg font-semibold tracking-tight text-primary">MITITASK</span>
-            <span className="mt-0.5 block font-mono text-[9px] tracking-wider text-muted-foreground uppercase">Your date diary</span>
+            <span className="block font-heading text-lg font-semibold leading-none tracking-tight text-primary">MITITASK</span>
+            <span className="mt-1 block font-mono text-[8px] tracking-[0.12em] text-muted-foreground uppercase">Your date diary</span>
           </span>
         </Link>
 
-        <p className="mb-3 mt-10 px-3 font-mono text-[9px] tracking-[0.18em] text-muted-foreground uppercase">
-          Workspace
-        </p>
-        <nav aria-label="Main navigation" className="space-y-1">
+        <nav aria-label="Main navigation" className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto pb-2 sm:order-none sm:mx-0 sm:w-auto sm:flex-1 sm:pb-0">
           {visibleLinks.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
             return (
@@ -42,49 +39,10 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex h-11 items-center gap-3 rounded-xl border px-3 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 ${
+                className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 ${
                   active
-                    ? "border-primary/20 bg-secondary font-medium text-primary shadow-[0_2px_0_rgb(197_29_100_/_10%)]"
+                    ? "border-primary bg-primary text-primary-foreground shadow-[0_3px_0_rgb(117_20_61_/_20%)]"
                     : "border-transparent text-muted-foreground hover:border-border hover:bg-background hover:text-foreground"
-                }`}
-              >
-                <Icon aria-hidden="true" className={`size-4 ${active ? "text-primary" : ""}`} />
-                {label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="mt-auto border-t border-border pt-4">
-          <p className="px-3 font-mono text-[9px] tracking-wider text-muted-foreground uppercase">
-            Dates · Asia/Kathmandu
-          </p>
-          <div className="mt-3 px-1">
-            <SignOutButton configured={configured} />
-          </div>
-        </div>
-      </aside>
-
-      <div className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/90 lg:hidden">
-        <div className="flex h-14 items-center justify-between px-4">
-          <Link href="/dashboard" className="flex items-center gap-2.5">
-            <BrandIcon size={32} className="size-8" />
-            <span className="font-heading text-lg font-semibold tracking-tight text-primary">MITITASK</span>
-          </Link>
-          <SignOutButton configured={configured} />
-        </div>
-        <nav aria-label="Main navigation" className="flex gap-1 overflow-x-auto px-3 pb-2">
-          {visibleLinks.map(({ href, label, icon: Icon }) => {
-            const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`inline-flex h-10 shrink-0 items-center gap-2 border px-3 text-xs focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2 ${
-                  active
-                    ? "border-primary/40 bg-primary/10 text-foreground"
-                    : "border-transparent text-muted-foreground hover:bg-muted"
                 }`}
               >
                 <Icon aria-hidden="true" className="size-3.5" />
@@ -93,7 +51,14 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
             );
           })}
         </nav>
+
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
+          <span className="hidden font-mono text-[9px] tracking-wide text-muted-foreground uppercase xl:block">
+            BS · Kathmandu
+          </span>
+          <SignOutButton configured={configured} />
+        </div>
       </div>
-    </>
+    </header>
   );
 }

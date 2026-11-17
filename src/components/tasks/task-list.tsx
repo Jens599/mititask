@@ -128,29 +128,31 @@ export function TaskList() {
           const isHigh = task.priority === "high";
 
           return (
-            <article key={task._id} className={`overflow-hidden rounded-2xl border border-border bg-card shadow-[0_3px_0_rgb(197_29_100_/_7%)] transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_6px_0_rgb(197_29_100_/_10%)] ${isHigh ? "border-l-4 border-l-primary" : ""}`}>
+            <article key={task._id} className={`grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_3px_0_rgb(197_29_100_/_7%)] transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_6px_0_rgb(197_29_100_/_10%)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] ${isHigh ? "border-l-4 border-l-primary" : ""}`}>
               {editingId === task._id ? (
-                <TaskEditor
-                  task={task}
-                  onCancel={() => setEditingId(null)}
-                  onSave={async (values) => {
-                    await updateTask({ taskId: task._id, ...values });
-                    setEditingId(null);
-                    try {
-                      await syncTaskCalendar({
-                        taskId: String(task._id),
-                        title: values.title,
-                        description: values.description,
-                        startDate: values.startDate,
-                        endDate: values.endDate,
-                        frequency: values.frequency,
-                        reminderMinutes: values.reminderMinutes,
-                      });
-                    } catch (cause) {
-                      setError(`Task updated, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again."}`);
-                    }
-                  }}
-                />
+                <div className="col-span-full">
+                  <TaskEditor
+                    task={task}
+                    onCancel={() => setEditingId(null)}
+                    onSave={async (values) => {
+                      await updateTask({ taskId: task._id, ...values });
+                      setEditingId(null);
+                      try {
+                        await syncTaskCalendar({
+                          taskId: String(task._id),
+                          title: values.title,
+                          description: values.description,
+                          startDate: values.startDate,
+                          endDate: values.endDate,
+                          frequency: values.frequency,
+                          reminderMinutes: values.reminderMinutes,
+                        });
+                      } catch (cause) {
+                        setError(`Task updated, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again."}`);
+                      }
+                    }}
+                  />
+                </div>
               ) : (
                 <>
                   <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start sm:justify-between sm:px-6 sm:py-5">
@@ -209,10 +211,10 @@ export function TaskList() {
                     </div>
                   </div>
 
-                  <div className="border-t border-border bg-secondary/35 px-4 py-4 sm:px-6">
-                    <div className="mb-2 flex items-center justify-between">
-                      <p className="font-mono text-[9px] tracking-[0.15em] text-muted-foreground uppercase">Upcoming occurrences</p>
-                      <span className="font-mono text-[9px] text-muted-foreground">{upcoming.length} shown</span>
+                  <div className="border-t border-border bg-secondary/35 px-4 py-4 sm:px-6 lg:border-l lg:border-t-0 lg:px-5 lg:py-5">
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="font-mono text-[9px] tracking-[0.15em] text-primary uppercase">Your upcoming dates</p>
+                      <span className="rounded-full bg-card px-2 py-1 font-mono text-[9px] text-muted-foreground">{upcoming.length} dates</span>
                     </div>
                     {upcoming.length === 0 ? (
                       <p className="py-2 text-xs text-muted-foreground">No upcoming dates in this task’s schedule.</p>
