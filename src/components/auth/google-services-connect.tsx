@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth-client";
+import { useGoogleCalendarPermission } from "@/hooks/use-google-calendar-permission";
 
 const GOOGLE_SERVICE_SCOPES = [
   "https://www.googleapis.com/auth/tasks",
@@ -14,6 +15,7 @@ const GOOGLE_SERVICE_SCOPES = [
 export function GoogleServicesConnect() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const needsPermission = useGoogleCalendarPermission();
 
   async function connectGoogleServices() {
     setError("");
@@ -42,9 +44,15 @@ export function GoogleServicesConnect() {
 
   return (
     <div>
-      <Button onClick={connectGoogleServices} disabled={pending}>
+      {needsPermission === false ? (
+        <p role="status" className="text-sm text-primary">
+          Google Calendar access is active.
+        </p>
+      ) : (
+        <Button onClick={connectGoogleServices} disabled={pending}>
           {pending ? "Opening Google…" : "Connect Google Calendar"}
-      </Button>
+        </Button>
+      )}
       {error ? (
         <p role="alert" className="mt-3 text-sm text-destructive">
           {error}

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { CalendarDays, ClipboardList, PlugZap } from "lucide-react";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { BrandIcon } from "@/components/brand-icon";
+import { useGoogleCalendarPermission } from "@/hooks/use-google-calendar-permission";
 
 const links = [
   { href: "/dashboard", label: "Tasks", icon: ClipboardList },
@@ -14,6 +15,10 @@ const links = [
 
 export function DashboardNavigation({ configured }: { configured: boolean }) {
   const pathname = usePathname();
+  const needsGooglePermission = useGoogleCalendarPermission();
+  const visibleLinks = needsGooglePermission
+    ? links
+    : links.filter((link) => link.href !== "/dashboard/settings/integrations");
 
   return (
     <>
@@ -30,7 +35,7 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
           Workspace
         </p>
         <nav aria-label="Main navigation" className="space-y-1">
-          {links.map(({ href, label, icon: Icon }) => {
+          {visibleLinks.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
             return (
               <Link
@@ -69,7 +74,7 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
           <SignOutButton configured={configured} />
         </div>
         <nav aria-label="Main navigation" className="flex gap-1 overflow-x-auto px-3 pb-2">
-          {links.map(({ href, label, icon: Icon }) => {
+          {visibleLinks.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(`${href}/`));
             return (
               <Link

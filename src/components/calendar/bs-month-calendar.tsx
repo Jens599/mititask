@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { GoogleCalendarSettingsLink } from "@/components/auth/google-calendar-settings-link";
 import DateConverter from "@remotemerge/nepali-date-converter";
 import {
   ArrowLeft,
@@ -529,9 +530,9 @@ export function BsMonthCalendar() {
             <section aria-label="Calendar sources" className="border-b border-border pb-4">
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="text-sm font-medium">Calendars</h3>
-                <Link href="/dashboard/settings/integrations" className="font-mono text-[9px] tracking-wide text-primary uppercase underline-offset-4 hover:underline">
+                <GoogleCalendarSettingsLink className="font-mono text-[9px] tracking-wide text-primary uppercase underline-offset-4 hover:underline">
                   Manage
-                </Link>
+                </GoogleCalendarSettingsLink>
               </div>
               <div className="space-y-1.5">
                 <Button
@@ -665,9 +666,9 @@ export function BsMonthCalendar() {
                   <Button type="button" variant="outline" size="sm" className="rounded-sm" onClick={() => setRetryCount((count) => count + 1)}>
                     <RefreshCw aria-hidden="true" /> Retry import
                   </Button>
-                  <Link href="/dashboard/settings/integrations" className="ml-3 text-xs text-primary underline-offset-4 hover:underline">
+                  <GoogleCalendarSettingsLink className="ml-3 text-xs text-primary underline-offset-4 hover:underline">
                     Integrations
-                  </Link>
+                  </GoogleCalendarSettingsLink>
                 </div>
               ) : !currentGoogleResult.connected ? (
                 <div className="border border-dashed border-border bg-background/40 px-3 py-4">

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { BsMonthCalendar } from "@/components/calendar/bs-month-calendar";
+import { GoogleCalendarSettingsLink } from "@/components/auth/google-calendar-settings-link";
 
 export const metadata: Metadata = {
   title: "Calendar",
@@ -21,12 +21,11 @@ export default function CalendarPage() {
             BS dates, Gregorian dates, and Google events.
           </p>
         </div>
-        <Link
-          href="/dashboard/settings/integrations"
+        <GoogleCalendarSettingsLink
           className="inline-flex w-fit shrink-0 items-center gap-2 rounded-sm border border-border bg-card px-2.5 py-1.5 font-mono text-[9px] tracking-[0.12em] text-muted-foreground uppercase transition-colors hover:border-primary/50 hover:text-primary"
         >
           Calendar sources <span aria-hidden="true">↗</span>
-        </Link>
+        </GoogleCalendarSettingsLink>
       </header>
 
       <BsMonthCalendar />

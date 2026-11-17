@@ -7,6 +7,7 @@ import { useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { ArrowLeft, ArrowRight, CalendarDays, MoonStar } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GoogleCalendarSettingsLink } from "@/components/auth/google-calendar-settings-link";
 import {
   bsDateKey,
   bsMonthLength,
@@ -271,9 +272,9 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
             <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
               When connected, all scheduled occurrences sync automatically. Editing updates them; deleting removes them.
             </p>
-            <Link href="/dashboard/settings/integrations" className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-primary hover:underline">
+            <GoogleCalendarSettingsLink className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-primary hover:underline">
               Calendar settings <ArrowRight aria-hidden="true" className="size-3" />
-            </Link>
+            </GoogleCalendarSettingsLink>
           </div>
 
           {error ? <p role="alert" className="border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">{error}</p> : null}
