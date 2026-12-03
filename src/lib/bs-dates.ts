@@ -3,6 +3,7 @@ import DateConverter from "@remotemerge/nepali-date-converter";
 export type BsDate = { year: number; month: number; day: number };
 export type GregorianDate = { year: number; month: number; day: number };
 export type TaskFrequency = "once" | "weekly" | "monthly" | "yearly";
+export type TaskDateSystem = "bs" | "ad";
 export type TaskPriority = "normal" | "high";
 export const MAX_CALENDAR_SYNC_OCCURRENCES = 500;
 
@@ -11,6 +12,7 @@ export type TaskSchedule = {
   startDate?: string;
   endDate?: string;
   frequency?: TaskFrequency;
+  dateSystem?: TaskDateSystem;
 };
 
 function pad(value: number) {
@@ -37,6 +39,25 @@ export function toBsDate(date: GregorianDate): BsDate {
 
 export function gregorianDateKey(date: GregorianDate) {
   return `${date.year}-${pad(date.month)}-${pad(date.day)}`;
+}
+
+export function parseGregorianDateKey(value: string): GregorianDate | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return null;
+  const date = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  return isValidGregorianDate(date) ? date : null;
+}
+
+export function isValidGregorianDate(date: GregorianDate) {
+  if (!Number.isInteger(date.year) || date.year < 1 || date.month < 1 || date.month > 12 || date.day < 1 || date.day > 31) return false;
+  const candidate = new Date(Date.UTC(date.year, date.month - 1, date.day));
+  if (candidate.getUTCFullYear() !== date.year || candidate.getUTCMonth() + 1 !== date.month || candidate.getUTCDate() !== date.day) return false;
+  try {
+    const bs = toBsDate(date);
+    return isValidBsDate(bs);
+  } catch {
+    return false;
+  }
 }
 
 export function bsMonthLength(year: number, month: number) {
@@ -132,33 +153,57 @@ export function endDateForBsDuration(start: BsDate, durationMonths: number): BsD
   });
 }
 
+export function endDateForGregorianDuration(start: GregorianDate, durationMonths: number): GregorianDate {
+  const nextMonth = new Date(Date.UTC(start.year, start.month - 1 + durationMonths, 1));
+  const last = new Date(Date.UTC(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth(), 0));
+  return { year: last.getUTCFullYear(), month: last.getUTCMonth() + 1, day: last.getUTCDate() };
+}
+
+export function endDateForDuration(start: BsDate | GregorianDate, durationMonths: number, dateSystem: TaskDateSystem): BsDate | GregorianDate {
+  return dateSystem === "ad"
+    ? endDateForGregorianDuration(start as GregorianDate, durationMonths)
+    : endDateForBsDuration(start as BsDate, durationMonths);
+}
+
 export function taskFrequency(task: TaskSchedule): TaskFrequency {
   return task.frequency ?? "monthly";
 }
 
 export function isTaskOccurrence(task: TaskSchedule, occurrence: BsDate) {
   const frequency = taskFrequency(task);
-  const start = task.startDate ? parseBsDateKey(task.startDate) : null;
-  const end = task.endDate ? parseBsDateKey(task.endDate) : null;
+  const dateSystem = task.dateSystem ?? "bs";
+  const bsOccurrence = occurrence;
+  const adOccurrence = toGregorian(bsOccurrence);
+  const occurrenceInSystem = dateSystem === "ad" ? adOccurrence : bsOccurrence;
+  const start = task.startDate
+    ? dateSystem === "ad" ? parseGregorianDateKey(task.startDate) : parseBsDateKey(task.startDate)
+    : null;
+  const end = task.endDate
+    ? dateSystem === "ad" ? parseGregorianDateKey(task.endDate) : parseBsDateKey(task.endDate)
+    : null;
+  const compare = (left: BsDate | GregorianDate, right: BsDate | GregorianDate) =>
+    dateSystem === "ad"
+      ? Date.UTC(left.year, left.month - 1, left.day) - Date.UTC(right.year, right.month - 1, right.day)
+      : compareBsDates(left as BsDate, right as BsDate);
 
-  if (start && compareBsDates(occurrence, start) < 0) return false;
-  if (end && compareBsDates(occurrence, end) > 0) return false;
+  if (start && compare(occurrenceInSystem, start) < 0) return false;
+  if (end && compare(occurrenceInSystem, end) > 0) return false;
 
   if (frequency === "once") {
-    return Boolean(start && compareBsDates(occurrence, start) === 0);
+    return Boolean(start && compare(occurrenceInSystem, start) === 0);
   }
 
   if (frequency === "monthly") {
-    return occurrence.day === (start?.day ?? task.bsDay);
+    return occurrenceInSystem.day === (start?.day ?? task.bsDay);
   }
 
   if (!start) return false;
   if (frequency === "yearly") {
-    return occurrence.month === start.month && occurrence.day === start.day;
+    return occurrenceInSystem.month === start.month && occurrenceInSystem.day === start.day;
   }
 
-  const startAd = toGregorian(start);
-  const occurrenceAd = toGregorian(occurrence);
+  const startAd = dateSystem === "ad" ? start as GregorianDate : toGregorian(start as BsDate);
+  const occurrenceAd = adOccurrence;
   const startUtc = Date.UTC(startAd.year, startAd.month - 1, startAd.day);
   const occurrenceUtc = Date.UTC(
     occurrenceAd.year,
@@ -175,7 +220,13 @@ export function upcomingTaskOccurrences(
   limit = 3,
 ): BsDate[] {
   const frequency = taskFrequency(task);
-  const start = task.startDate ? parseBsDateKey(task.startDate) : null;
+  const dateSystem = task.dateSystem ?? "bs";
+  const sourceStart = task.startDate
+    ? dateSystem === "ad" ? parseGregorianDateKey(task.startDate) : parseBsDateKey(task.startDate)
+    : null;
+  const start = sourceStart
+    ? dateSystem === "ad" ? toBsDate(sourceStart) : sourceStart
+    : null;
   const first = start && compareBsDates(start, from) > 0 ? start : from;
   const results: BsDate[] = [];
   let year = first.year;
@@ -213,12 +264,19 @@ export function listTaskOccurrences(
   task: TaskSchedule & { startDate: string; endDate?: string },
   limit = MAX_CALENDAR_SYNC_OCCURRENCES,
 ): BsDate[] {
-  const start = parseBsDateKey(task.startDate);
-  const end = task.endDate ? parseBsDateKey(task.endDate) : null;
+  const dateSystem = task.dateSystem ?? "bs";
+  const start = dateSystem === "ad" ? parseGregorianDateKey(task.startDate) : parseBsDateKey(task.startDate);
+  const end = task.endDate ? dateSystem === "ad" ? parseGregorianDateKey(task.endDate) : parseBsDateKey(task.endDate) : null;
   if (!start) throw new Error("Task schedule has an invalid start date.");
-  if (taskFrequency(task) === "once") return [start];
+  const asBs = (date: BsDate | GregorianDate) => dateSystem === "ad" ? toBsDate(date as GregorianDate) : date as BsDate;
+  const asAd = (date: BsDate | GregorianDate) => dateSystem === "ad" ? date as GregorianDate : toGregorian(date as BsDate);
+  const compare = (left: BsDate | GregorianDate, right: BsDate | GregorianDate) =>
+    dateSystem === "ad"
+      ? Date.UTC(left.year, left.month - 1, left.day) - Date.UTC(right.year, right.month - 1, right.day)
+      : compareBsDates(left as BsDate, right as BsDate);
+  if (taskFrequency(task) === "once") return [asBs(start)];
   if (!end) throw new Error("Repeating tasks need an end date before calendar sync.");
-  if (compareBsDates(end, start) < 0) throw new Error("Task end date precedes its start date.");
+  if (compare(start, end) > 0) throw new Error("Task end date precedes its start date.");
 
   const result: BsDate[] = [];
   const add = (date: BsDate) => {
@@ -229,8 +287,8 @@ export function listTaskOccurrences(
   };
 
   if (taskFrequency(task) === "weekly") {
-    const firstAd = toGregorian(start);
-    const lastAd = toGregorian(end);
+    const firstAd = asAd(start);
+    const lastAd = asAd(end);
     const lastUtc = Date.UTC(lastAd.year, lastAd.month - 1, lastAd.day);
     for (let currentUtc = Date.UTC(firstAd.year, firstAd.month - 1, firstAd.day); currentUtc <= lastUtc; currentUtc += 7 * 86_400_000) {
       const date = new Date(currentUtc);
@@ -242,7 +300,8 @@ export function listTaskOccurrences(
   if (taskFrequency(task) === "yearly") {
     for (let year = start.year; year <= end.year; year += 1) {
       const date = { year, month: start.month, day: start.day };
-      if (isValidBsDate(date) && compareBsDates(date, end) <= 0) add(date);
+      const valid = dateSystem === "ad" ? isValidGregorianDate(date) : isValidBsDate(date);
+      if (valid && compare(date, end) <= 0) add(asBs(date));
     }
     return result;
   }
@@ -250,15 +309,9 @@ export function listTaskOccurrences(
   let year = start.year;
   let month = start.month;
   while (year < end.year || (year === end.year && month <= end.month)) {
-    try {
-      if (start.day <= bsMonthLength(year, month)) {
-        const date = { year, month, day: start.day };
-        if (compareBsDates(date, end) <= 0) add(date);
-      }
-    } catch {
-      // Let the converter's supported range bound the schedule naturally.
-      break;
-    }
+    const date = { year, month, day: start.day };
+    const valid = dateSystem === "ad" ? isValidGregorianDate(date) : isValidBsDate(date);
+    if (valid && compare(date, end) <= 0) add(asBs(date));
     month += 1;
     if (month > 12) {
       month = 1;

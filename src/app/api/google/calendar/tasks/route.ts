@@ -1,5 +1,5 @@
 import { authRouteHandler } from "@/lib/auth-server";
-import { isValidBsDate, listTaskOccurrences, parseBsDateKey, type TaskFrequency } from "@/lib/bs-dates";
+import { isValidBsDate, isValidGregorianDate, listTaskOccurrences, parseBsDateKey, parseGregorianDateKey, type TaskDateSystem, type TaskFrequency } from "@/lib/bs-dates";
 import { deleteTaskEvents, syncTaskEvents } from "@/lib/google-calendar-sync";
 
 type Account = { id?: string; providerId?: string };
@@ -38,6 +38,7 @@ export async function POST(request: Request) {
       description?: unknown;
       startDate?: unknown;
       endDate?: unknown;
+      dateSystem?: unknown;
       frequency?: unknown;
       reminderMinutes?: unknown;
       calendarId?: unknown;
@@ -57,29 +58,36 @@ export async function POST(request: Request) {
     )) {
       return Response.json({ error: "Choose a valid Google Calendar notification." }, { status: 400 });
     }
+    if (body.dateSystem !== undefined && body.dateSystem !== "bs" && body.dateSystem !== "ad") {
+      return Response.json({ error: "Choose BS or Gregorian dates for this task." }, { status: 400 });
+    }
+    const dateSystem = (body.dateSystem ?? "bs") as TaskDateSystem;
     if (typeof body.startDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.startDate)) {
-      return Response.json({ error: "A valid BS start date is required." }, { status: 400 });
+      return Response.json({ error: "A valid start date is required." }, { status: 400 });
     }
-    const start = parseBsDateKey(body.startDate);
-    if (!start || !isValidBsDate(start)) {
-      return Response.json({ error: "That BS start date is not valid." }, { status: 400 });
-    }
+    const start = dateSystem === "ad" ? parseGregorianDateKey(body.startDate) : parseBsDateKey(body.startDate);
+    const validStart = dateSystem === "ad"
+      ? Boolean(start && isValidGregorianDate(start))
+      : Boolean(start && isValidBsDate(start));
+    if (!start || !validStart) return Response.json({ error: `That ${dateSystem === "ad" ? "Gregorian" : "BS"} start date is not valid.` }, { status: 400 });
     const frequency = (body.frequency ?? "monthly") as TaskFrequency;
     if (!["once", "weekly", "monthly", "yearly"].includes(frequency)) {
       return Response.json({ error: "Unsupported recurrence frequency." }, { status: 400 });
     }
     const endDate = typeof body.endDate === "string" ? body.endDate : undefined;
     if (endDate) {
-      const end = parseBsDateKey(endDate);
-      if (!end || !isValidBsDate(end)) {
-        return Response.json({ error: "That BS repeat-until date is not valid." }, { status: 400 });
-      }
+      const end = dateSystem === "ad" ? parseGregorianDateKey(endDate) : parseBsDateKey(endDate);
+      const validEnd = dateSystem === "ad"
+        ? Boolean(end && isValidGregorianDate(end))
+        : Boolean(end && isValidBsDate(end));
+      if (!end || !validEnd) return Response.json({ error: `That ${dateSystem === "ad" ? "Gregorian" : "BS"} repeat-until date is not valid.` }, { status: 400 });
     }
     const dates = listTaskOccurrences({
       bsDay: Number(body.startDate.slice(-2)),
       startDate: body.startDate,
       endDate,
       frequency,
+      dateSystem,
     });
     const token = await getAccessToken(request);
     if (!token) return Response.json({ connected: false, syncedCount: 0 });

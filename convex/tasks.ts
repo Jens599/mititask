@@ -6,6 +6,7 @@ import type { DataModel } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 
 type Frequency = "once" | "weekly" | "monthly" | "yearly";
+type DateSystem = "bs" | "ad";
 type Priority = "normal" | "high";
 type BsDate = { year: number; month: number; day: number };
 
@@ -45,6 +46,37 @@ function parseBsDate(value: string): BsDate {
   return date;
 }
 
+function parseAdDate(value: string): BsDate {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw new ConvexError("Choose a valid Gregorian date.");
+  const date = { year: Number(match[1]), month: Number(match[2]), day: Number(match[3]) };
+  const checked = new Date(Date.UTC(date.year, date.month - 1, date.day));
+  if (checked.getUTCFullYear() !== date.year || checked.getUTCMonth() + 1 !== date.month || checked.getUTCDate() !== date.day) {
+    throw new ConvexError("That Gregorian date is not valid.");
+  }
+  try {
+    new DateConverter(dateKey(date)).toBs();
+  } catch {
+    throw new ConvexError("That Gregorian date is outside the supported calendar range.");
+  }
+  return date;
+}
+
+function parseDate(value: string, dateSystem: DateSystem) {
+  return dateSystem === "ad" ? parseAdDate(value) : parseBsDate(value);
+}
+
+function compareSystemDates(left: BsDate, right: BsDate, dateSystem: DateSystem) {
+  if (dateSystem === "bs") return compareDates(left, right);
+  return Date.UTC(left.year, left.month - 1, left.day) - Date.UTC(right.year, right.month - 1, right.day);
+}
+
+function toAdDate(date: BsDate, dateSystem: DateSystem): BsDate {
+  if (dateSystem === "ad") return date;
+  const converted = new DateConverter(dateKey(date)).toAd();
+  return { year: converted.year, month: converted.month, day: converted.date };
+}
+
 function compareDates(left: BsDate, right: BsDate) {
   return left.year - right.year || left.month - right.month || left.day - right.day;
 }
@@ -55,29 +87,35 @@ function isOccurrence(
     startDate?: string;
     endDate?: string;
     frequency?: Frequency;
+    dateSystem?: DateSystem;
   },
   occurrence: BsDate,
 ) {
   const frequency = task.frequency ?? "monthly";
-  const start = task.startDate ? parseBsDate(task.startDate) : null;
-  const end = task.endDate ? parseBsDate(task.endDate) : null;
-  if (start && compareDates(occurrence, start) < 0) return false;
-  if (end && compareDates(occurrence, end) > 0) return false;
+  const dateSystem = task.dateSystem ?? "bs";
+  const convertedOccurrence = dateSystem === "ad" ? new DateConverter(dateKey(occurrence)).toAd() : null;
+  const occurrenceInSystem = convertedOccurrence
+    ? { year: convertedOccurrence.year, month: convertedOccurrence.month, day: convertedOccurrence.date }
+    : occurrence;
+  const start = task.startDate ? parseDate(task.startDate, dateSystem) : null;
+  const end = task.endDate ? parseDate(task.endDate, dateSystem) : null;
+  if (start && compareSystemDates(occurrenceInSystem, start, dateSystem) < 0) return false;
+  if (end && compareSystemDates(occurrenceInSystem, end, dateSystem) > 0) return false;
 
   if (frequency === "once") {
-    return Boolean(start && compareDates(occurrence, start) === 0);
+    return Boolean(start && compareSystemDates(occurrenceInSystem, start, dateSystem) === 0);
   }
   if (frequency === "monthly") {
-    return occurrence.day === (start?.day ?? task.bsDay);
+    return occurrenceInSystem.day === (start?.day ?? task.bsDay);
   }
   if (!start) return false;
   if (frequency === "yearly") {
-    return occurrence.month === start.month && occurrence.day === start.day;
+    return occurrenceInSystem.month === start.month && occurrenceInSystem.day === start.day;
   }
 
-  const startAd = new DateConverter(dateKey(start)).toAd();
+  const startAd = toAdDate(start, dateSystem);
   const occurrenceAd = new DateConverter(dateKey(occurrence)).toAd();
-  const startMs = Date.UTC(startAd.year, startAd.month - 1, startAd.date);
+  const startMs = Date.UTC(startAd.year, startAd.month - 1, startAd.day);
   const occurrenceMs = Date.UTC(
     occurrenceAd.year,
     occurrenceAd.month - 1,
@@ -104,12 +142,23 @@ function addBsMonths(date: BsDate, months: number) {
   return { year, month, day: Math.min(date.day, lastDay) };
 }
 
+function addAdMonths(date: BsDate, months: number) {
+  const target = new Date(Date.UTC(date.year, date.month - 1 + months, 1));
+  const lastDay = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate();
+  return {
+    year: target.getUTCFullYear(),
+    month: target.getUTCMonth() + 1,
+    day: Math.min(date.day, lastDay),
+  };
+}
+
 function validateTask(
   title: string,
   description: string | undefined,
   startDate: string,
   frequency: Frequency,
   endDate: string | undefined,
+  dateSystem: DateSystem,
   priority: Priority,
   reminderMinutes: number | undefined,
 ) {
@@ -117,10 +166,10 @@ function validateTask(
   if (!cleanTitle || cleanTitle.length > 120) {
     throw new ConvexError("Task names must be between 1 and 120 characters.");
   }
-  const start = parseBsDate(startDate);
+  const start = parseDate(startDate, dateSystem);
   if (endDate) {
-    const end = parseBsDate(endDate);
-    if (compareDates(end, start) < 0) {
+    const end = parseDate(endDate, dateSystem);
+    if (compareSystemDates(end, start, dateSystem) < 0) {
       throw new ConvexError("The repeat-until date must be on or after the start date.");
     }
   }
@@ -187,13 +236,22 @@ export const getCalendarPreference = query({
       .query("calendarPreferences")
       .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
       .first();
-    return { targetCalendarId: preference?.targetCalendarId ?? "primary" };
+    return {
+      targetCalendarId: preference?.targetCalendarId ?? "primary",
+      dateSystem: preference?.dateSystem ?? "bs",
+    };
   },
 });
 
 export const setCalendarPreference = mutation({
-  args: { targetCalendarId: v.string() },
+  args: {
+    targetCalendarId: v.optional(v.string()),
+    dateSystem: v.optional(v.union(v.literal("bs"), v.literal("ad"))),
+  },
   handler: async (ctx, args) => {
+    if (args.targetCalendarId === undefined && args.dateSystem === undefined) {
+      throw new ConvexError("Choose a calendar preference to save.");
+    }
     const user = await requireUser(ctx);
     const preference = await ctx.db
       .query("calendarPreferences")
@@ -201,13 +259,15 @@ export const setCalendarPreference = mutation({
       .first();
     if (preference) {
       await ctx.db.patch(preference._id, {
-        targetCalendarId: args.targetCalendarId,
+        ...(args.targetCalendarId !== undefined ? { targetCalendarId: args.targetCalendarId } : {}),
+        ...(args.dateSystem !== undefined ? { dateSystem: args.dateSystem } : {}),
         updatedAt: Date.now(),
       });
     } else {
       await ctx.db.insert("calendarPreferences", {
         ownerId: user._id,
-        targetCalendarId: args.targetCalendarId,
+        targetCalendarId: args.targetCalendarId ?? "primary",
+        dateSystem: args.dateSystem ?? "bs",
         updatedAt: Date.now(),
       });
     }
@@ -247,6 +307,7 @@ export const create = mutation({
       v.literal("yearly"),
     ),
     endDate: v.optional(v.string()),
+    dateSystem: v.optional(v.union(v.literal("bs"), v.literal("ad"))),
     priority: v.union(v.literal("normal"), v.literal("high")),
     reminderMinutes: v.optional(v.number()),
     calendarId: v.optional(v.string()),
@@ -259,6 +320,7 @@ export const create = mutation({
       args.startDate,
       args.frequency,
       args.endDate,
+      args.dateSystem ?? "bs",
       args.priority,
       args.reminderMinutes,
     );
@@ -271,6 +333,7 @@ export const create = mutation({
       startDate: args.startDate,
       frequency: args.frequency,
       endDate: validated.endDate,
+      dateSystem: args.dateSystem ?? "bs",
       priority: args.priority,
       reminderMinutes: args.reminderMinutes,
       calendarSyncStatus: "needs_sync",
@@ -294,6 +357,7 @@ export const update = mutation({
       v.literal("yearly"),
     ),
     endDate: v.optional(v.string()),
+    dateSystem: v.optional(v.union(v.literal("bs"), v.literal("ad"))),
     priority: v.union(v.literal("normal"), v.literal("high")),
     reminderMinutes: v.optional(v.number()),
   },
@@ -309,6 +373,7 @@ export const update = mutation({
       args.startDate,
       args.frequency,
       args.endDate,
+      args.dateSystem ?? task.dateSystem ?? "bs",
       args.priority,
       args.reminderMinutes,
     );
@@ -319,6 +384,7 @@ export const update = mutation({
       startDate: args.startDate,
       frequency: args.frequency,
       endDate: validated.endDate,
+      dateSystem: args.dateSystem ?? task.dateSystem ?? "bs",
       priority: args.priority,
       reminderMinutes: args.reminderMinutes,
       calendarSyncStatus: "needs_sync",
@@ -377,8 +443,9 @@ export const extend = mutation({
     if (!task.endDate || (task.frequency ?? "monthly") === "once") {
       throw new ConvexError("This task does not have a repeat-until date to extend.");
     }
-    const end = parseBsDate(task.endDate);
-    const extended = addBsMonths(end, args.months);
+    const dateSystem = task.dateSystem ?? "bs";
+    const end = parseDate(task.endDate, dateSystem);
+    const extended = dateSystem === "ad" ? addAdMonths(end, args.months) : addBsMonths(end, args.months);
     await ctx.db.patch(args.taskId, {
       endDate: dateKey(extended),
       calendarSyncStatus: "needs_sync",
