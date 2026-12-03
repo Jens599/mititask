@@ -28,8 +28,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
+        <meta name="theme-color" content="#101317" />
         <Script id="mititask-theme-bootstrap" strategy="beforeInteractive">
-          {`(function(){try{var p=localStorage.getItem("mititask.theme");var d=p==="dark"||(p!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);document.documentElement.classList.toggle("light",!d)}catch(_){}})();`}
+          {`(function(){try{var p=localStorage.getItem("mititask.theme");var d=p==="dark"||(p!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);document.documentElement.classList.toggle("light",!d);var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",d?"#101317":"#f7f5ef")}catch(_){}})();`}
         </Script>
       </head>
       <body className="min-h-full flex flex-col">

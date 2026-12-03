@@ -21,6 +21,9 @@ export function ThemeController() {
       const dark = preference === "dark" || (preference === "system" && media.matches);
       document.documentElement.classList.toggle("dark", dark);
       document.documentElement.classList.toggle("light", !dark);
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute("content", dark ? "#101317" : "#f7f5ef");
     }
 
     applyTheme();
