@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Check, ExternalLink, ShieldCheck } from "lucide-react";
 import { GoogleServicesConnect } from "@/components/auth/google-services-connect";
+import { GoogleCalendarDestination } from "@/components/auth/google-calendar-destination";
 
 export const metadata: Metadata = { title: "Integrations" };
 
@@ -27,7 +28,7 @@ export default function IntegrationsPage() {
                 <p className="font-mono text-[9px] tracking-[0.16em] text-muted-foreground uppercase">Calendar source</p>
                 <h2 className="mt-1 font-serif text-2xl">Google Calendar</h2>
                 <p className="mt-1 max-w-lg text-xs leading-5 text-muted-foreground">
-                  View events from your calendars in the MitiTask month and day agenda.
+                  View events from your selected calendars in the MitiTask agenda. MitiTask reminders are written to your Google primary calendar.
                 </p>
               </div>
             </div>
@@ -37,6 +38,7 @@ export default function IntegrationsPage() {
           </div>
           <div className="p-5 sm:p-6">
             <GoogleServicesConnect />
+            <GoogleCalendarDestination />
           </div>
         </article>
 

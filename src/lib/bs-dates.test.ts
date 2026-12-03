@@ -6,6 +6,7 @@ import {
   isTaskOccurrence,
   isValidBsDate,
   listTaskOccurrences,
+  MAX_CALENDAR_SYNC_OCCURRENCES,
   parseBsDateKey,
   toGregorian,
   toBsDate,
@@ -103,6 +104,31 @@ describe("task recurrence", () => {
       startDate: "2083-07-12",
       frequency: "monthly",
     })).toThrow("need an end date");
+  });
+
+  test("calendar sync accepts 500 occurrences and rejects the 501st", () => {
+    const start = { year: 2083, month: 7, day: 24 };
+    const startAd = toGregorian(start);
+    const dateAfterWeeks = (weeks: number) => {
+      const value = new Date(Date.UTC(startAd.year, startAd.month - 1, startAd.day + weeks * 7));
+      return toBsDate({
+        year: value.getUTCFullYear(),
+        month: value.getUTCMonth() + 1,
+        day: value.getUTCDate(),
+      });
+    };
+    const schedule = (weeks: number) => ({
+      bsDay: start.day,
+      startDate: bsDateKey(start),
+      endDate: bsDateKey(dateAfterWeeks(weeks)),
+      frequency: "weekly" as const,
+    });
+
+    expect(MAX_CALENDAR_SYNC_OCCURRENCES).toBe(500);
+    expect(listTaskOccurrences(schedule(499))).toHaveLength(MAX_CALENDAR_SYNC_OCCURRENCES);
+    expect(() => listTaskOccurrences(schedule(500))).toThrow(
+      `more than ${MAX_CALENDAR_SYNC_OCCURRENCES} occurrences`,
+    );
   });
 });
 

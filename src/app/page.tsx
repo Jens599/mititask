@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowUpRight, MoonStar } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { BrandIcon } from "@/components/brand-icon";
+import { LegalFooter } from "@/components/legal-footer";
 
 export default function Home() {
   return (
@@ -97,7 +98,10 @@ export default function Home() {
 
         <footer className="flex flex-col gap-3 border-t border-border py-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>MITITASK / A little order, month by month.</span>
-          <span className="font-mono">BS calendar · recurring tasks</span>
+          <div className="flex flex-wrap items-center gap-5">
+            <span className="font-mono">BS calendar · recurring tasks</span>
+            <LegalFooter />
+          </div>
         </footer>
       </div>
     </main>

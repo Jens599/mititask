@@ -159,7 +159,16 @@ export function BsMonthCalendar() {
   const [navigationError, setNavigationError] = useState("");
 
   const tasks = useQuery(api.tasks.list, {});
-  const completions = useQuery(api.tasks.listCompletions, {});
+  const completionRange = viewMonth
+    ? {
+        startDate: `${viewMonth.year}-${pad(viewMonth.month)}-01`,
+        endDate: `${viewMonth.year}-${pad(viewMonth.month)}-${pad(getMonthLength(viewMonth))}`,
+      }
+    : null;
+  const completions = useQuery(
+    api.tasks.listCompletions,
+    completionRange ?? "skip",
+  );
   const toggleCompletion = useMutation(api.tasks.toggleCompletion);
   const completionKeys = useMemo(
     () => new Set((completions ?? []).map((item) => `${item.taskId}:${item.bsDate}`)),
