@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type FormEvent } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { ArrowLeft, ArrowRight, CalendarDays, MoonStar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GoogleCalendarSettingsLink } from "@/components/auth/google-calendar-settings-link";
@@ -15,6 +16,7 @@ import {
   endDateForBsDuration,
   getKathmanduBsDateSnapshot,
   getServerBsDateSnapshot,
+  listTaskOccurrences,
   parseBsDateKey,
   subscribeToKathmanduDate,
   toGregorian,
@@ -33,6 +35,8 @@ const FREQUENCIES: { value: TaskFrequency; label: string; detail: string }[] = [
 export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
   const router = useRouter();
   const createTask = useMutation(api.tasks.create);
+  const setCalendarSyncStatus = useMutation(api.tasks.setCalendarSyncStatus);
+  const calendarPreference = useQuery(api.tasks.getCalendarPreference, {});
   const todayValue = useSyncExternalStore(
     subscribeToKathmanduDate,
     getKathmanduBsDateSnapshot,
@@ -83,6 +87,10 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (calendarPreference === undefined) {
+      setError("Calendar settings are still loading. Try again in a moment.");
+      return;
+    }
     if (!start || !preview) {
       setError("Enter a valid Bikram Sambat start date.");
       return;
@@ -91,9 +99,21 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
       setError("Enter a valid repeat-until date on or after the start date.");
       return;
     }
+    try {
+      listTaskOccurrences({
+        bsDay: start.day,
+        startDate: startValue,
+        endDate: endValue,
+        frequency,
+      });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Shorten this schedule before saving.");
+      return;
+    }
     setPending(true);
     setError("");
     let createdTaskId: string | null = null;
+    let createdTaskDbId: Id<"tasks"> | null = null;
     try {
       const reminderMinutes = reminderMinutesFromSetting(reminderSetting);
       const taskId = await createTask({
@@ -104,7 +124,9 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
         endDate: endValue,
         priority,
         reminderMinutes,
+        calendarId: calendarPreference.targetCalendarId,
       });
+      createdTaskDbId = taskId;
       createdTaskId = String(taskId);
       setSavedTaskId(String(taskId));
       const response = await fetch("/api/google/calendar/tasks", {
@@ -119,17 +141,39 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
           endDate: endValue,
           frequency,
           reminderMinutes,
+          calendarId: calendarPreference.targetCalendarId,
         }),
       });
-      const syncResult = await response.json() as { error?: string };
+      const syncResult = await response.json() as { error?: string; connected?: boolean };
       if (!response.ok) {
-        setError(`Task saved, but Google Calendar sync failed: ${syncResult.error ?? "Reconnect Google Calendar and try again."}`);
+        const message = syncResult.error ?? "Reconnect Google Calendar and try again.";
+        await setCalendarSyncStatus({
+          taskId,
+          status: "failed",
+          error: message,
+          calendarId: calendarPreference.targetCalendarId,
+        });
+        setError(`Task saved, but Google Calendar sync failed: ${message}`);
         setPending(false);
         return;
       }
+      await setCalendarSyncStatus({
+        taskId,
+        status: syncResult.connected ? "synced" : "not_connected",
+        calendarId: calendarPreference.targetCalendarId,
+      });
       router.replace("/dashboard");
       router.refresh();
     } catch (cause) {
+      if (createdTaskDbId) {
+        const message = cause instanceof Error ? cause.message : "Google Calendar sync failed.";
+        await setCalendarSyncStatus({
+          taskId: createdTaskDbId,
+          status: "failed",
+          error: message,
+          calendarId: calendarPreference.targetCalendarId,
+        });
+      }
       setError(createdTaskId
         ? `Task saved, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again."}`
         : cause instanceof Error ? cause.message : "The task could not be saved. Check the details and try again.");
@@ -233,7 +277,9 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
               <span className="grid size-8 place-items-center border border-primary/40 bg-primary/5 text-primary"><span className="font-mono text-xs">03</span></span>
               <div>
                 <h2 className="text-sm font-medium">Choose its rhythm</h2>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">Shorter BS months skip days that don’t exist.</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                  Shorter BS months skip days that don’t exist. Google Calendar sync supports at most 500 occurrences per task.
+                </p>
               </div>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -320,7 +366,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
           <div className="border border-border bg-card p-4">
             <p className="text-xs font-medium">Google Calendar</p>
             <p className="mt-1.5 text-[11px] leading-4 text-muted-foreground">
-              When connected, all scheduled occurrences sync automatically. Editing updates them; deleting removes them.
+              When connected, occurrences sync to your Google primary calendar. Imported events from other selected calendars stay read-only.
             </p>
             <GoogleCalendarSettingsLink className="mt-2 inline-flex items-center gap-1 text-[10px] font-medium text-primary hover:underline">
               Calendar settings <ArrowRight aria-hidden="true" className="size-3" />

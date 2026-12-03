@@ -1,5 +1,6 @@
 import { authRouteHandler } from "@/lib/auth-server";
 import { dedupeGoogleCalendarEvents } from "@/lib/google-calendar";
+import { fetchCalendarEventPages } from "@/lib/google-calendar-sync";
 
 type LinkedAccount = {
   id?: string;
@@ -113,21 +114,13 @@ export async function GET(request: Request) {
   const authorization = { authorization: `Bearer ${tokenResult.accessToken}` };
   const calendarListUrl = new URL("https://www.googleapis.com/calendar/v3/users/me/calendarList");
   calendarListUrl.searchParams.set("maxResults", "250");
-  const calendarListResponse = await fetch(calendarListUrl, {
-    headers: authorization,
-    cache: "no-store",
-  });
-  if (!calendarListResponse.ok) {
-    return jsonError(
-      calendarListResponse.status === 403
-        ? "Google Calendar needs permission to read your selected calendars. Reconnect Google Calendar."
-        : "Your Google calendars could not be loaded. Try again shortly.",
-      calendarListResponse.status === 403 ? 403 : 502,
-    );
+  let calendarItems: GoogleCalendar[];
+  try {
+    calendarItems = await fetchCalendarEventPages(calendarListUrl, authorization) as GoogleCalendar[];
+  } catch {
+    return jsonError("Your Google calendars could not be loaded. Try again shortly.", 502);
   }
-
-  const calendarList = (await calendarListResponse.json()) as { items?: GoogleCalendar[] };
-  const calendars = (calendarList.items ?? []).filter(
+  const calendars = calendarItems.filter(
     (calendar) =>
       calendar.id &&
       !calendar.deleted &&
@@ -144,17 +137,16 @@ export async function GET(request: Request) {
       googleUrl.searchParams.set("singleEvents", "true");
       googleUrl.searchParams.set("orderBy", "startTime");
       googleUrl.searchParams.set("maxResults", "2500");
-      const response = await fetch(googleUrl, {
-        headers: authorization,
-        cache: "no-store",
-      });
-      if (!response.ok) return { calendar, items: [] as GoogleEvent[], failed: true };
-      const data = (await response.json()) as { items?: GoogleEvent[] };
-      return { calendar, items: data.items ?? [], failed: false };
+      try {
+        const items = await fetchCalendarEventPages(googleUrl, authorization) as GoogleEvent[];
+        return { calendar, items, failed: false };
+      } catch {
+        return { calendar, items: [] as GoogleEvent[], failed: true };
+      }
     }),
   );
-  if (calendarResults.every((result) => result.failed)) {
-    return jsonError("Google Calendar events could not be loaded. Reconnect Google Calendar and try again.", 502);
+  if (calendarResults.some((result) => result.failed)) {
+    return jsonError("Some Google calendars could not be loaded. Reconnect Google Calendar and try again.", 502);
   }
 
   const importedEvents = calendarResults.flatMap(({ calendar, items }) =>

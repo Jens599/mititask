@@ -4,6 +4,7 @@ export type BsDate = { year: number; month: number; day: number };
 export type GregorianDate = { year: number; month: number; day: number };
 export type TaskFrequency = "once" | "weekly" | "monthly" | "yearly";
 export type TaskPriority = "normal" | "high";
+export const MAX_CALENDAR_SYNC_OCCURRENCES = 500;
 
 export type TaskSchedule = {
   bsDay: number;
@@ -210,7 +211,7 @@ export function upcomingTaskOccurrences(
 /** Enumerate a finite schedule for syncing its occurrences to an external calendar. */
 export function listTaskOccurrences(
   task: TaskSchedule & { startDate: string; endDate?: string },
-  limit = 500,
+  limit = MAX_CALENDAR_SYNC_OCCURRENCES,
 ): BsDate[] {
   const start = parseBsDateKey(task.startDate);
   const end = task.endDate ? parseBsDateKey(task.endDate) : null;

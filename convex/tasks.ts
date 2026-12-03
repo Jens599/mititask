@@ -156,13 +156,82 @@ export const list = query({
 });
 
 export const listCompletions = query({
+  args: { startDate: v.string(), endDate: v.string() },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    return await ctx.db
+      .query("taskCompletions")
+      .withIndex("by_owner_date", (q) =>
+        q.eq("ownerId", user._id).gte("bsDate", args.startDate).lte("bsDate", args.endDate),
+      )
+      .collect();
+  },
+});
+
+export const listCalendarCleanupJobs = query({
   args: {},
   handler: async (ctx) => {
     const user = await requireUser(ctx);
     return await ctx.db
-      .query("taskCompletions")
+      .query("calendarCleanupJobs")
       .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
       .collect();
+  },
+});
+
+export const getCalendarPreference = query({
+  args: {},
+  handler: async (ctx) => {
+    const user = await requireUser(ctx);
+    const preference = await ctx.db
+      .query("calendarPreferences")
+      .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+      .first();
+    return { targetCalendarId: preference?.targetCalendarId ?? "primary" };
+  },
+});
+
+export const setCalendarPreference = mutation({
+  args: { targetCalendarId: v.string() },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const preference = await ctx.db
+      .query("calendarPreferences")
+      .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+      .first();
+    if (preference) {
+      await ctx.db.patch(preference._id, {
+        targetCalendarId: args.targetCalendarId,
+        updatedAt: Date.now(),
+      });
+    } else {
+      await ctx.db.insert("calendarPreferences", {
+        ownerId: user._id,
+        targetCalendarId: args.targetCalendarId,
+        updatedAt: Date.now(),
+      });
+    }
+  },
+});
+
+export const resolveCalendarCleanupJob = mutation({
+  args: { jobId: v.id("calendarCleanupJobs") },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const job = await ctx.db.get(args.jobId);
+    if (job?.ownerId === user._id) await ctx.db.delete(args.jobId);
+  },
+});
+
+export const updateCalendarCleanupJob = mutation({
+  args: { jobId: v.id("calendarCleanupJobs"), error: v.string() },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const job = await ctx.db.get(args.jobId);
+    if (job?.ownerId !== user._id) {
+      throw new ConvexError("Cleanup request not found.");
+    }
+    await ctx.db.patch(args.jobId, { lastError: args.error.slice(0, 300) });
   },
 });
 
@@ -180,6 +249,7 @@ export const create = mutation({
     endDate: v.optional(v.string()),
     priority: v.union(v.literal("normal"), v.literal("high")),
     reminderMinutes: v.optional(v.number()),
+    calendarId: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
@@ -203,6 +273,8 @@ export const create = mutation({
       endDate: validated.endDate,
       priority: args.priority,
       reminderMinutes: args.reminderMinutes,
+      calendarSyncStatus: "needs_sync",
+      calendarId: args.calendarId ?? "primary",
       createdAt: now,
       updatedAt: now,
     });
@@ -249,6 +321,43 @@ export const update = mutation({
       endDate: validated.endDate,
       priority: args.priority,
       reminderMinutes: args.reminderMinutes,
+      calendarSyncStatus: "needs_sync",
+      calendarSyncError: undefined,
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+export const setCalendarSyncStatus = mutation({
+  args: {
+    taskId: v.id("tasks"),
+    status: v.union(
+      v.literal("synced"),
+      v.literal("not_connected"),
+      v.literal("failed"),
+    ),
+    error: v.optional(v.string()),
+    calendarId: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const user = await requireUser(ctx);
+    const task = await ctx.db.get(args.taskId);
+    if (!task || task.ownerId !== user._id) {
+      throw new ConvexError("Task not found.");
+    }
+    await ctx.db.patch(args.taskId, {
+      calendarSyncStatus: args.status,
+      calendarSyncError: args.error?.slice(0, 300),
+      ...(args.status === "synced" ||
+      (args.status === "not_connected" && task.calendarSyncStatus === undefined)
+        ? { calendarEverSynced: true }
+        : {}),
+      ...(args.status === "synced" && args.calendarId
+        ? { calendarId: args.calendarId, calendarPendingId: undefined }
+        : {}),
+      ...(args.status === "failed" && args.calendarId
+        ? { calendarPendingId: args.calendarId }
+        : {}),
       updatedAt: Date.now(),
     });
   },
@@ -272,6 +381,8 @@ export const extend = mutation({
     const extended = addBsMonths(end, args.months);
     await ctx.db.patch(args.taskId, {
       endDate: dateKey(extended),
+      calendarSyncStatus: "needs_sync",
+      calendarSyncError: undefined,
       updatedAt: Date.now(),
     });
     return dateKey(extended);
@@ -291,7 +402,17 @@ export const remove = mutation({
       .withIndex("by_task", (q) => q.eq("taskId", args.taskId))
       .collect();
     await Promise.all(completions.map((completion) => ctx.db.delete(completion._id)));
+    const cleanupJobId =
+      task.calendarSyncStatus === "not_connected" && !task.calendarEverSynced
+        ? null
+        : await ctx.db.insert("calendarCleanupJobs", {
+            ownerId: user._id,
+            taskId: String(args.taskId),
+            calendarIds: [...new Set([task.calendarId ?? "primary", task.calendarPendingId].filter((id): id is string => Boolean(id)))],
+            createdAt: Date.now(),
+          });
     await ctx.db.delete(args.taskId);
+    return cleanupJobId;
   },
 });
 

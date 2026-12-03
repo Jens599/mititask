@@ -21,6 +21,7 @@ import {
   endDateForBsDuration,
   getKathmanduBsDateSnapshot,
   getServerBsDateSnapshot,
+  listTaskOccurrences,
   parseBsDateKey,
   subscribeToKathmanduDate,
   toGregorian,
@@ -39,6 +40,8 @@ async function syncTaskCalendar(task: {
   endDate?: string;
   frequency: TaskFrequency;
   reminderMinutes?: number;
+  calendarId: string;
+  previousCalendarId?: string;
 }) {
   const response = await fetch("/api/google/calendar/tasks", {
     method: "POST",
@@ -46,17 +49,25 @@ async function syncTaskCalendar(task: {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(task),
   });
-  const result = await response.json() as { error?: string };
+  const result = await response.json() as { error?: string; connected?: boolean };
   if (!response.ok) throw new Error(result.error ?? "Google Calendar sync failed.");
+  return Boolean(result.connected);
 }
 
+type SyncableTask = {
+  _id: Id<"tasks">;
+  title: string;
+  description?: string;
+  startDate?: string;
+  endDate?: string;
+  frequency?: TaskFrequency;
+  bsDay: number;
+  reminderMinutes?: number;
+  calendarId?: string;
+  calendarPendingId?: string;
+};
+
 export function TaskList() {
-  const tasks = useQuery(api.tasks.list, {});
-  const completions = useQuery(api.tasks.listCompletions, {});
-  const removeTask = useMutation(api.tasks.remove);
-  const toggleCompletion = useMutation(api.tasks.toggleCompletion);
-  const updateTask = useMutation(api.tasks.update);
-  const extendTask = useMutation(api.tasks.extend);
   const today = parseBsDateKey(
     useSyncExternalStore(
       subscribeToKathmanduDate,
@@ -64,13 +75,34 @@ export function TaskList() {
       getServerBsDateSnapshot,
     ),
   );
+  const tasks = useQuery(api.tasks.list, {});
+  const completions = useQuery(
+    api.tasks.listCompletions,
+    today
+      ? {
+          startDate: bsDateKey(today),
+          endDate: `${Math.min(today.year + 5, 2099)}-${String(today.month).padStart(2, "0")}-32`,
+        }
+      : "skip",
+  );
+  const cleanupJobs = useQuery(api.tasks.listCalendarCleanupJobs, {});
+  const calendarPreference = useQuery(api.tasks.getCalendarPreference, {});
+  const removeTask = useMutation(api.tasks.remove);
+  const toggleCompletion = useMutation(api.tasks.toggleCompletion);
+  const updateTask = useMutation(api.tasks.update);
+  const extendTask = useMutation(api.tasks.extend);
+  const setCalendarSyncStatus = useMutation(api.tasks.setCalendarSyncStatus);
+  const resolveCleanupJob = useMutation(api.tasks.resolveCalendarCleanupJob);
+  const updateCleanupJob = useMutation(api.tasks.updateCalendarCleanupJob);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [retryingJobId, setRetryingJobId] = useState<string | null>(null);
+  const [syncingTaskId, setSyncingTaskId] = useState<string | null>(null);
   const completionKeys = new Set(
     (completions ?? []).map((item) => `${item.taskId}:${item.bsDate}`),
   );
 
-  if (tasks === undefined || completions === undefined || !today) {
+  if (tasks === undefined || completions === undefined || cleanupJobs === undefined || !today) {
     return (
       <div role="status" className="mt-7 space-y-3">
         <span className="sr-only">Loading your tasks…</span>
@@ -81,20 +113,77 @@ export function TaskList() {
     );
   }
 
-  async function handleDelete(taskId: Id<"tasks">) {
-    setError("");
+  async function handleCleanup(jobId: Id<"calendarCleanupJobs">, taskId: string, calendarIds?: string[]) {
+    setRetryingJobId(String(jobId));
     try {
       const response = await fetch("/api/google/calendar/tasks", {
         method: "DELETE",
         credentials: "same-origin",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ taskId }),
+        body: JSON.stringify({ taskId, calendarIds: calendarIds?.length ? calendarIds : ["primary"] }),
       });
-      const result = await response.json() as { error?: string };
+      const result = await response.json() as { error?: string; connected?: boolean };
       if (!response.ok) throw new Error(result.error ?? "Google Calendar cleanup failed.");
-      await removeTask({ taskId });
+      if (!result.connected) throw new Error("Reconnect Google Calendar to remove its task events.");
+      await resolveCleanupJob({ jobId });
+      setError("");
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Google Calendar cleanup failed.";
+      await updateCleanupJob({ jobId, error: message });
+      setError(message);
+    } finally {
+      setRetryingJobId(null);
+    }
+  }
+
+  async function handleDelete(task: SyncableTask) {
+    setError("");
+    try {
+      const cleanupJobId = await removeTask({ taskId: task._id });
+      if (cleanupJobId) {
+        await handleCleanup(
+          cleanupJobId,
+          String(task._id),
+          [...new Set([task.calendarId ?? "primary", task.calendarPendingId].filter((id): id is string => Boolean(id)))],
+        );
+      }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The task could not be deleted.");
+    }
+  }
+
+  async function handleTaskSync(task: SyncableTask) {
+    if (!today) return;
+    setSyncingTaskId(task._id);
+    try {
+      const connected = await syncTaskCalendar({
+        taskId: String(task._id),
+        title: task.title,
+        description: task.description,
+        startDate: task.startDate ?? bsDateKey({ year: today.year, month: today.month, day: task.bsDay }),
+        endDate: task.endDate,
+        frequency: task.frequency ?? "monthly",
+        reminderMinutes: task.reminderMinutes,
+        calendarId: calendarPreference?.targetCalendarId ?? task.calendarId ?? "primary",
+        previousCalendarId: task.calendarId ?? "primary",
+      });
+      await setCalendarSyncStatus({
+        taskId: task._id,
+        status: connected ? "synced" : "not_connected",
+        calendarId: calendarPreference?.targetCalendarId ?? task.calendarId ?? "primary",
+      });
+      setError("");
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Google Calendar sync failed.";
+      await setCalendarSyncStatus({
+        taskId: task._id,
+        status: "failed",
+        error: message,
+        calendarId: calendarPreference?.targetCalendarId ?? task.calendarId ?? "primary",
+      });
+      setError(message);
+    } finally {
+      setSyncingTaskId(null);
     }
   }
 
@@ -104,6 +193,25 @@ export function TaskList() {
         <p role="alert" className="flex items-start gap-2 border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{error}
         </p>
+      ) : null}
+      {cleanupJobs.length ? (
+        <aside className="border border-primary/40 bg-card px-4 py-3 text-sm" aria-live="polite">
+          <p className="font-medium">Some Google Calendar events still need cleanup.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Your MitiTask tasks were deleted. Reconnect Google Calendar if needed, then retry cleanup.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {cleanupJobs.map((job) => (
+              <Button
+                key={job._id}
+                size="sm"
+                variant="outline"
+                disabled={retryingJobId === job._id}
+                            onClick={() => void handleCleanup(job._id, job.taskId, job.calendarIds)}
+              >
+                {retryingJobId === job._id ? "Cleaning up…" : "Retry cleanup"}
+              </Button>
+            ))}
+          </div>
+        </aside>
       ) : null}
 
       {tasks.length === 0 ? (
@@ -136,8 +244,9 @@ export function TaskList() {
                   onSave={async (values) => {
                     await updateTask({ taskId: task._id, ...values });
                     setEditingId(null);
+                    const calendarId = calendarPreference?.targetCalendarId ?? task.calendarId ?? "primary";
                     try {
-                      await syncTaskCalendar({
+                      const connected = await syncTaskCalendar({
                         taskId: String(task._id),
                         title: values.title,
                         description: values.description,
@@ -145,9 +254,23 @@ export function TaskList() {
                         endDate: values.endDate,
                         frequency: values.frequency,
                         reminderMinutes: values.reminderMinutes,
+                        calendarId,
+                        previousCalendarId: task.calendarId ?? "primary",
+                      });
+                      await setCalendarSyncStatus({
+                        taskId: task._id,
+                        status: connected ? "synced" : "not_connected",
+                        calendarId,
                       });
                     } catch (cause) {
-                      setError(`Task updated, but Google Calendar sync failed: ${cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again."}`);
+                      const message = cause instanceof Error ? cause.message : "Reconnect Google Calendar and try again.";
+                      await setCalendarSyncStatus({
+                        taskId: task._id,
+                        status: "failed",
+                        error: message,
+                        calendarId,
+                      });
+                      setError(`Task updated, but Google Calendar sync failed: ${message}`);
                     }
                   }}
                 />
@@ -163,6 +286,35 @@ export function TaskList() {
                         {isHigh ? <span className="font-mono text-[9px] tracking-wide text-primary uppercase">High priority</span> : null}
                         {task.endDate ? <span className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">Until {task.endDate}</span> : null}
                       </div>
+                      {task.calendarSyncStatus !== "synced" ||
+                      (calendarPreference?.targetCalendarId ?? task.calendarId ?? "primary") !== (task.calendarId ?? "primary") ? (
+                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+                          <span>
+                            {task.calendarSyncStatus === "failed"
+                              ? task.calendarSyncError ?? "Calendar sync needs attention."
+                              : task.calendarSyncStatus === "not_connected"
+                                ? "Google Calendar is not connected."
+                                : (calendarPreference?.targetCalendarId ?? "primary") !== (task.calendarId ?? "primary")
+                                  ? "Destination changed; move this task’s events."
+                                  : "Calendar sync is pending."}
+                          </span>
+                          {task.calendarSyncStatus === "not_connected" ? (
+                            <Link href="/dashboard/settings/integrations" className="text-primary underline underline-offset-2">Connect calendar</Link>
+                          ) : null}
+                          <button
+                            type="button"
+                            disabled={syncingTaskId === task._id}
+                            onClick={() => void handleTaskSync(task)}
+                            className="inline-flex items-center gap-1 text-primary underline underline-offset-2 disabled:opacity-50"
+                          >
+                            {syncingTaskId === task._id
+                              ? "Syncing…"
+                              : (calendarPreference?.targetCalendarId ?? "primary") !== (task.calendarId ?? "primary")
+                                ? "Move events"
+                                : "Retry sync"}
+                          </button>
+                        </div>
+                      ) : null}
                       <h2 className="mt-2 break-words font-serif text-2xl leading-tight">{task.title}</h2>
                       {task.description ? (
                         <p className="mt-1 max-w-2xl whitespace-pre-wrap text-xs leading-5 text-muted-foreground">
@@ -190,7 +342,10 @@ export function TaskList() {
                           onChange={async (event) => {
                             const months = Number(event.target.value) as 1 | 3 | 6 | 12;
                             if (!months) return;
-                            try { await extendTask({ taskId: task._id, months }); }
+                            try {
+                              const endDate = await extendTask({ taskId: task._id, months });
+                              await handleTaskSync({ ...task, endDate });
+                            }
                             catch { setError("The task duration could not be extended."); }
                             event.target.value = "";
                           }}
@@ -203,7 +358,7 @@ export function TaskList() {
                           <option value="12">+12 months</option>
                         </select>
                       ) : null}
-                      <Button variant="ghost" size="sm" aria-label={`Delete ${task.title}`} onClick={() => void handleDelete(task._id)} className="text-muted-foreground hover:text-destructive">
+                      <Button variant="ghost" size="sm" aria-label={`Delete ${task.title}`} onClick={() => void handleDelete(task)} className="text-muted-foreground hover:text-destructive">
                         <Trash2 aria-hidden="true" className="size-3.5" /> Delete
                       </Button>
                     </div>
@@ -294,6 +449,22 @@ function TaskEditor({
       className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5"
       onSubmit={async (event) => {
         event.preventDefault();
+        const start = parseBsDateKey(startDate);
+        if (!start) {
+          setError("Enter a valid Bikram Sambat start date.");
+          return;
+        }
+        try {
+          listTaskOccurrences({
+            bsDay: start.day,
+            startDate,
+            endDate: frequency === "once" ? undefined : endDate || undefined,
+            frequency,
+          });
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "Shorten this schedule before saving.");
+          return;
+        }
         setPending(true);
         setError("");
         try {
