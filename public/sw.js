@@ -1,10 +1,10 @@
-const CACHE_NAME = "mititask-shell-v2";
+const CACHE_NAME = "mititask-shell-v3";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
-  "/icon.svg",
-  "/icon-192.png",
-  "/icon-512.png",
+  "/icon-light.svg",
+  "/icon-light-192.png",
+  "/icon-light-512.png",
 ];
 
 self.addEventListener("install", (event) => {

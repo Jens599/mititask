@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MitiTask">
+  <rect width="64" height="64" rx="16" fill="#e8f0fe"/>
+  <rect x="10" y="14" width="44" height="40" rx="8" fill="#fff" stroke="#174ea6" stroke-width="2.5"/>
+  <path d="M10 23a9 9 0 0 1 9-9h26a9 9 0 0 1 9 9v4H10z" fill="#1a73e8"/>
+  <path d="M21 10v9M43 10v9" stroke="#174ea6" stroke-width="4" stroke-linecap="round"/>
+  <path d="M21 34h4v4h-4zM30 34h4v4h-4zM39 34h4v4h-4zM21 43h4v4h-4zM30 43h4v4h-4z" fill="#1a73e8"/>
+  <path d="M46.5 29.5a6 6 0 1 0 6 8.2 6 6 0 0 1-6-8.2z" fill="#f9ab00" stroke="#b06000" stroke-width="1"/>
+</svg>
