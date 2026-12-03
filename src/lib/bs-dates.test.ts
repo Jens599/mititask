@@ -3,6 +3,8 @@ import {
   bsDateKey,
   bsMonthLength,
   endDateForBsDuration,
+  endDateForGregorianDuration,
+  gregorianDateKey,
   isTaskOccurrence,
   isValidBsDate,
   listTaskOccurrences,
@@ -10,6 +12,7 @@ import {
   parseBsDateKey,
   toGregorian,
   toBsDate,
+  parseGregorianDateKey,
   upcomingTaskOccurrences,
 } from "./bs-dates";
 import { dedupeGoogleCalendarEvents } from "./google-calendar";
@@ -129,6 +132,91 @@ describe("task recurrence", () => {
     expect(() => listTaskOccurrences(schedule(500))).toThrow(
       `more than ${MAX_CALENDAR_SYNC_OCCURRENCES} occurrences`,
     );
+  });
+
+  test("Gregorian one-time tasks are stored on the matching BS calendar occurrence", () => {
+    const ad = parseGregorianDateKey("2026-11-10");
+    expect(ad).toEqual({ year: 2026, month: 11, day: 10 });
+    const bs = toBsDate(ad!);
+    expect(bsDateKey(bs)).toBe("2083-07-24");
+    expect(isTaskOccurrence({
+      bsDay: bs.day,
+      startDate: "2026-11-10",
+      frequency: "once",
+      dateSystem: "ad",
+    }, bs)).toBe(true);
+    expect(listTaskOccurrences({
+      bsDay: bs.day,
+      startDate: "2026-11-10",
+      frequency: "once",
+      dateSystem: "ad",
+    }).map(bsDateKey)).toEqual(["2083-07-24"]);
+  });
+
+  test("Gregorian monthly recurrences use AD month/day and skip unavailable dates", () => {
+    const dates = listTaskOccurrences({
+      bsDay: 31,
+      startDate: "2026-01-31",
+      endDate: "2026-04-30",
+      frequency: "monthly",
+      dateSystem: "ad",
+    });
+    expect(dates.map(toGregorian).map(gregorianDateKey)).toEqual([
+      "2026-01-31",
+      "2026-03-31",
+    ]);
+  });
+
+  test("Gregorian weekly recurrences remain seven AD days apart", () => {
+    const dates = listTaskOccurrences({
+      bsDay: 10,
+      startDate: "2026-11-10",
+      endDate: "2026-11-24",
+      frequency: "weekly",
+      dateSystem: "ad",
+    });
+    expect(dates.map(toGregorian).map(gregorianDateKey)).toEqual([
+      "2026-11-10",
+      "2026-11-17",
+      "2026-11-24",
+    ]);
+  });
+
+  test("Gregorian yearly recurrence skips non-leap years for February 29", () => {
+    const dates = listTaskOccurrences({
+      bsDay: 29,
+      startDate: "2024-02-29",
+      endDate: "2028-02-29",
+      frequency: "yearly",
+      dateSystem: "ad",
+    });
+    expect(dates.map(toGregorian).map(gregorianDateKey)).toEqual([
+      "2024-02-29",
+      "2028-02-29",
+    ]);
+    expect(parseGregorianDateKey("2026-02-29")).toBeNull();
+  });
+
+  test("upcoming Gregorian recurrences are ordered and returned in canonical BS dates", () => {
+    const dates = upcomingTaskOccurrences({
+      bsDay: 10,
+      startDate: "2026-11-10",
+      endDate: "2027-01-10",
+      frequency: "monthly",
+      dateSystem: "ad",
+    }, { year: 2083, month: 7, day: 24 });
+    expect(dates.map(toGregorian).map(gregorianDateKey)).toEqual([
+      "2026-11-10",
+      "2026-12-10",
+      "2027-01-10",
+    ]);
+  });
+
+  test("Gregorian duration ends at the final day of the inclusive month range", () => {
+    expect(gregorianDateKey(endDateForGregorianDuration(
+      { year: 2026, month: 1, day: 31 },
+      3,
+    ))).toBe("2026-03-31");
   });
 });
 

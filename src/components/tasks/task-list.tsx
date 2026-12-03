@@ -18,15 +18,19 @@ import { Button } from "@/components/ui/button";
 import { reminderLabelFromMinutes, reminderMinutesFromSetting, reminderSettingFromMinutes, TASK_REMINDER_OPTIONS } from "@/lib/task-reminders";
 import {
   bsDateKey,
-  endDateForBsDuration,
+  endDateForDuration,
+  gregorianDateKey,
   getKathmanduBsDateSnapshot,
   getServerBsDateSnapshot,
   listTaskOccurrences,
   parseBsDateKey,
+  parseGregorianDateKey,
   subscribeToKathmanduDate,
   toGregorian,
+  toBsDate,
   upcomingTaskOccurrences,
   type TaskFrequency,
+  type TaskDateSystem,
   type TaskPriority,
 } from "@/lib/bs-dates";
 
@@ -39,6 +43,7 @@ async function syncTaskCalendar(task: {
   startDate: string;
   endDate?: string;
   frequency: TaskFrequency;
+  dateSystem?: TaskDateSystem;
   reminderMinutes?: number;
   calendarId: string;
   previousCalendarId?: string;
@@ -61,6 +66,7 @@ type SyncableTask = {
   startDate?: string;
   endDate?: string;
   frequency?: TaskFrequency;
+  dateSystem?: TaskDateSystem;
   bsDay: number;
   reminderMinutes?: number;
   calendarId?: string;
@@ -163,6 +169,7 @@ export function TaskList() {
         startDate: task.startDate ?? bsDateKey({ year: today.year, month: today.month, day: task.bsDay }),
         endDate: task.endDate,
         frequency: task.frequency ?? "monthly",
+        dateSystem: task.dateSystem ?? "bs",
         reminderMinutes: task.reminderMinutes,
         calendarId: calendarPreference?.targetCalendarId ?? task.calendarId ?? "primary",
         previousCalendarId: task.calendarId ?? "primary",
@@ -253,6 +260,7 @@ export function TaskList() {
                         startDate: values.startDate,
                         endDate: values.endDate,
                         frequency: values.frequency,
+                        dateSystem: values.dateSystem,
                         reminderMinutes: values.reminderMinutes,
                         calendarId,
                         previousCalendarId: task.calendarId ?? "primary",
@@ -284,7 +292,8 @@ export function TaskList() {
                           {task.frequency ?? "monthly"}
                         </span>
                         {isHigh ? <span className="font-mono text-[9px] tracking-wide text-primary uppercase">High priority</span> : null}
-                        {task.endDate ? <span className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">Until {task.endDate}</span> : null}
+                        {task.endDate ? <span className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">Until {task.dateSystem === "ad" ? "AD" : "BS"} {task.endDate}</span> : null}
+                        {task.dateSystem === "ad" ? <span className="rounded-full bg-secondary px-2 py-1 text-[9px] font-medium text-secondary-foreground">AD recurrence</span> : null}
                       </div>
                       {task.calendarSyncStatus !== "synced" ||
                       (calendarPreference?.targetCalendarId ?? task.calendarId ?? "primary") !== (task.calendarId ?? "primary") ? (
@@ -322,7 +331,7 @@ export function TaskList() {
                         </p>
                       ) : null}
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Starts {task.startDate ? `BS ${task.startDate}` : `on BS day ${task.bsDay}`}
+                        Starts {task.startDate ? `${task.dateSystem === "ad" ? "AD" : "BS"} ${task.startDate}` : `on BS day ${task.bsDay}`}
                       </p>
                       {task.reminderMinutes !== undefined ? (
                         <p className="mt-1 text-[10px] text-muted-foreground">
@@ -380,6 +389,9 @@ export function TaskList() {
                           const gregorian = new Intl.DateTimeFormat("en", {
                             month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
                           }).format(new Date(Date.UTC(ad.year, ad.month - 1, ad.day)));
+                          const primaryMonth = task.dateSystem === "ad"
+                            ? new Intl.DateTimeFormat("en", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(ad.year, ad.month - 1, ad.day)))
+                            : `${MONTHS[bs.month - 1]} ${bs.year}`;
                           return (
                             <button
                               key={key}
@@ -399,11 +411,11 @@ export function TaskList() {
                               }`}
                             >
                               <span className={`grid size-9 shrink-0 place-items-center font-mono text-lg ${completed ? "bg-muted text-muted-foreground" : index === 0 ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}`}>
-                                {bs.day}
+                                {task.dateSystem === "ad" ? ad.day : bs.day}
                               </span>
                               <span className="min-w-0 flex-1">
-                                <span className="block truncate text-xs font-medium">{MONTHS[bs.month - 1]} {bs.year}</span>
-                                <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{gregorian}</span>
+                                <span className="block truncate text-xs font-medium">{primaryMonth}</span>
+                                <span className="mt-0.5 block truncate text-[10px] text-muted-foreground">{task.dateSystem === "ad" ? `BS ${MONTHS[bs.month - 1]} ${bs.day}, ${bs.year}` : gregorian}</span>
                               </span>
                               {completed ? <Check aria-label="Completed" className="size-3.5 shrink-0 text-primary" /> : null}
                             </button>
@@ -427,17 +439,22 @@ function TaskEditor({
   onCancel,
   onSave,
 }: {
-  task: { title: string; description?: string; bsDay: number; startDate?: string; endDate?: string; frequency?: TaskFrequency; priority?: TaskPriority; reminderMinutes?: number };
+  task: { title: string; description?: string; bsDay: number; startDate?: string; endDate?: string; frequency?: TaskFrequency; dateSystem?: TaskDateSystem; priority?: TaskPriority; reminderMinutes?: number };
   onCancel: () => void;
-  onSave: (values: { title: string; description?: string; startDate: string; endDate?: string; frequency: TaskFrequency; priority: TaskPriority; reminderMinutes?: number }) => Promise<void>;
+  onSave: (values: { title: string; description?: string; startDate: string; endDate?: string; frequency: TaskFrequency; dateSystem: TaskDateSystem; priority: TaskPriority; reminderMinutes?: number }) => Promise<void>;
 }) {
   const [title, setTitle] = useState(task.title);
   const [description, setDescription] = useState(task.description ?? "");
   const [frequency, setFrequency] = useState<TaskFrequency>(task.frequency ?? "monthly");
+  const [dateSystem, setDateSystem] = useState<TaskDateSystem>(task.dateSystem ?? "bs");
   const [startDate, setStartDate] = useState(task.startDate ?? getKathmanduBsDateSnapshot());
   const [endDate, setEndDate] = useState(task.endDate ?? (frequency === "once" ? "" : (() => {
-    const start = parseBsDateKey(task.startDate ?? getKathmanduBsDateSnapshot());
-    return start ? bsDateKey(endDateForBsDuration(start, 12)) : "";
+    const sourceSystem = task.dateSystem ?? "bs";
+    const startValue = task.startDate ?? getKathmanduBsDateSnapshot();
+    const start = sourceSystem === "ad" ? parseGregorianDateKey(startValue) : parseBsDateKey(startValue);
+    if (!start) return "";
+    const end = endDateForDuration(start, 12, sourceSystem);
+    return sourceSystem === "ad" ? gregorianDateKey(end) : bsDateKey(end);
   })()));
   const [priority, setPriority] = useState<TaskPriority>(task.priority ?? "normal");
   const [reminderSetting, setReminderSetting] = useState(reminderSettingFromMinutes(task.reminderMinutes));
@@ -449,17 +466,19 @@ function TaskEditor({
       className="grid gap-4 p-4 sm:grid-cols-2 sm:p-5"
       onSubmit={async (event) => {
         event.preventDefault();
-        const start = parseBsDateKey(startDate);
+        const start = dateSystem === "ad" ? parseGregorianDateKey(startDate) : parseBsDateKey(startDate);
         if (!start) {
-          setError("Enter a valid Bikram Sambat start date.");
+          setError(`Enter a valid ${dateSystem === "bs" ? "Bikram Sambat" : "Gregorian"} start date.`);
           return;
         }
         try {
+          const startBs = dateSystem === "ad" ? toBsDate(start) : start;
           listTaskOccurrences({
-            bsDay: start.day,
+            bsDay: startBs.day,
             startDate,
             endDate: frequency === "once" ? undefined : endDate || undefined,
             frequency,
+            dateSystem,
           });
         } catch (cause) {
           setError(cause instanceof Error ? cause.message : "Shorten this schedule before saving.");
@@ -474,6 +493,7 @@ function TaskEditor({
             startDate,
             endDate: frequency === "once" ? undefined : endDate || undefined,
             frequency,
+            dateSystem,
             priority,
             reminderMinutes: reminderMinutesFromSetting(reminderSetting),
           });
@@ -492,8 +512,21 @@ function TaskEditor({
         <textarea maxLength={1000} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} className="w-full border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
       </label>
       <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-        First BS date · YYYY-MM-DD
-        <input required pattern="\d{4}-\d{2}-\d{2}" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
+        Task date system
+        <select value={dateSystem} onChange={(event) => {
+          const next = event.target.value as TaskDateSystem;
+          const current = dateSystem === "ad" ? parseGregorianDateKey(startDate) : parseBsDateKey(startDate);
+          const currentEnd = endDate ? dateSystem === "ad" ? parseGregorianDateKey(endDate) : parseBsDateKey(endDate) : null;
+          if (current) setStartDate(next === "ad" ? gregorianDateKey(toGregorian(current)) : bsDateKey(toBsDate(current)));
+          if (currentEnd) setEndDate(next === "ad" ? gregorianDateKey(toGregorian(currentEnd)) : bsDateKey(toBsDate(currentEnd)));
+          setDateSystem(next);
+        }} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring">
+          <option value="bs">Bikram Sambat (BS)</option><option value="ad">Gregorian (AD)</option>
+        </select>
+      </label>
+      <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
+        First {dateSystem === "bs" ? "BS" : "Gregorian"} date
+        <input required type={dateSystem === "ad" ? "date" : "text"} pattern={dateSystem === "bs" ? "\\d{4}-\\d{2}-\\d{2}" : undefined} value={startDate} onChange={(event) => setStartDate(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
       </label>
       <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
         Repeat
@@ -503,8 +536,8 @@ function TaskEditor({
       </label>
       {frequency !== "once" ? (
         <label className="space-y-1.5 text-xs font-medium text-muted-foreground">
-          Repeat until · BS YYYY-MM-DD
-          <input required pattern="\d{4}-\d{2}-\d{2}" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
+          Repeat until · {dateSystem === "bs" ? "BS" : "AD"}
+          <input required type={dateSystem === "ad" ? "date" : "text"} pattern={dateSystem === "bs" ? "\\d{4}-\\d{2}-\\d{2}" : undefined} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
         </label>
       ) : null}
       <label className="space-y-1.5 text-xs font-medium text-muted-foreground">

@@ -9,6 +9,7 @@ export default defineSchema({
     bsDay: v.number(),
     startDate: v.optional(v.string()),
     endDate: v.optional(v.string()),
+    dateSystem: v.optional(v.union(v.literal("bs"), v.literal("ad"))),
     frequency: v.optional(
       v.union(
         v.literal("once"),
@@ -56,6 +57,7 @@ export default defineSchema({
   calendarPreferences: defineTable({
     ownerId: v.string(),
     targetCalendarId: v.string(),
+    dateSystem: v.optional(v.union(v.literal("bs"), v.literal("ad"))),
     updatedAt: v.number(),
   }).index("by_owner", ["ownerId"]),
 });

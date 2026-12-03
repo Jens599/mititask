@@ -13,13 +13,17 @@ import { reminderMinutesFromSetting, TASK_REMINDER_OPTIONS } from "@/lib/task-re
 import {
   bsDateKey,
   bsMonthLength,
-  endDateForBsDuration,
+  endDateForDuration,
+  gregorianDateKey,
   getKathmanduBsDateSnapshot,
   getServerBsDateSnapshot,
   listTaskOccurrences,
   parseBsDateKey,
+  parseGregorianDateKey,
   subscribeToKathmanduDate,
   toGregorian,
+  toBsDate,
+  type TaskDateSystem,
   type TaskFrequency,
   type TaskPriority,
 } from "@/lib/bs-dates";
@@ -28,21 +32,46 @@ const MONTHS = ["Baishakh", "Jestha", "Ashadh", "Shrawan", "Bhadra", "Ashwin", "
 const FREQUENCIES: { value: TaskFrequency; label: string; detail: string }[] = [
   { value: "once", label: "One time", detail: "A single date" },
   { value: "weekly", label: "Weekly", detail: "Every 7 days" },
-  { value: "monthly", label: "Monthly", detail: "Same BS day" },
-  { value: "yearly", label: "Yearly", detail: "Same BS month and day" },
+  { value: "monthly", label: "Monthly", detail: "Same day in the selected system" },
+  { value: "yearly", label: "Yearly", detail: "Same month and day in the selected system" },
 ];
 
 export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
+  const calendarPreference = useQuery(api.tasks.getCalendarPreference, {});
+  if (calendarPreference === undefined) {
+    return <div role="status" className="mx-auto mt-12 text-sm text-muted-foreground">Loading your task preferences…</div>;
+  }
+  return <NewTaskFormReady
+    key={calendarPreference.dateSystem}
+    selectedDate={selectedDate}
+    defaultDateSystem={calendarPreference.dateSystem}
+    calendarPreference={calendarPreference}
+  />;
+}
+
+function NewTaskFormReady({
+  selectedDate,
+  defaultDateSystem,
+  calendarPreference,
+}: {
+  selectedDate?: string;
+  defaultDateSystem: TaskDateSystem;
+  calendarPreference: { targetCalendarId: string; dateSystem: TaskDateSystem };
+}) {
   const router = useRouter();
   const createTask = useMutation(api.tasks.create);
   const setCalendarSyncStatus = useMutation(api.tasks.setCalendarSyncStatus);
-  const calendarPreference = useQuery(api.tasks.getCalendarPreference, {});
   const todayValue = useSyncExternalStore(
     subscribeToKathmanduDate,
     getKathmanduBsDateSnapshot,
     getServerBsDateSnapshot,
   );
-  const initialDate = selectedDate && parseBsDateKey(selectedDate) ? selectedDate : todayValue;
+  const selectedBsDate = selectedDate ? parseBsDateKey(selectedDate) : null;
+  const todayBsDate = parseBsDateKey(todayValue);
+  const initialDate = defaultDateSystem === "ad"
+    ? (selectedBsDate ? gregorianDateKey(toGregorian(selectedBsDate)) : todayBsDate ? gregorianDateKey(toGregorian(todayBsDate)) : "")
+    : selectedBsDate ? bsDateKey(selectedBsDate) : todayValue;
+  const [dateSystem, setDateSystem] = useState<TaskDateSystem>(defaultDateSystem);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [startValue, setStartValue] = useState(initialDate);
@@ -55,18 +84,21 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
   const [error, setError] = useState("");
   const [savedTaskId, setSavedTaskId] = useState<string | null>(null);
 
-  const start = parseBsDateKey(startValue);
+  const start = dateSystem === "ad" ? parseGregorianDateKey(startValue) : parseBsDateKey(startValue);
+  const startBs = start ? (dateSystem === "ad" ? toBsDate(start) : start) : null;
   const endValue = (() => {
     if (frequency === "once" || !start) return undefined;
     if (duration === "custom") return customEnd || undefined;
-    return bsDateKey(endDateForBsDuration(start, Number(duration)));
+    const end = endDateForDuration(start, Number(duration), dateSystem);
+    return dateSystem === "ad" ? gregorianDateKey(end) : bsDateKey(end);
   })();
   const preview = (() => {
     if (!start) return null;
     try {
-      const ad = toGregorian(start);
+      const ad = dateSystem === "ad" ? start : toGregorian(start);
+      const bs = dateSystem === "ad" ? toBsDate(start) : start;
       return {
-        bs: `${MONTHS[start.month - 1]} ${start.day}, ${start.year}`,
+        bs: `${MONTHS[bs.month - 1]} ${bs.day}, ${bs.year}`,
         gregorian: new Intl.DateTimeFormat("en", {
           weekday: "long",
           month: "long",
@@ -79,9 +111,16 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
       return null;
     }
   })();
+  const monthLabel = !start
+    ? ""
+    : dateSystem === "bs"
+      ? MONTHS[start.month - 1]
+      : new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(
+          new Date(Date.UTC(start.year, start.month - 1, start.day)),
+        );
 
   let maxDay = 32;
-  if (start) {
+  if (start && dateSystem === "bs") {
     try { maxDay = bsMonthLength(start.year, start.month); } catch { /* Invalid date handled on submit. */ }
   }
 
@@ -92,19 +131,21 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
       return;
     }
     if (!start || !preview) {
-      setError("Enter a valid Bikram Sambat start date.");
+      setError(`Enter a valid ${dateSystem === "bs" ? "Bikram Sambat" : "Gregorian"} start date.`);
       return;
     }
-    if (endValue && (!parseBsDateKey(endValue) || endValue < startValue)) {
+    const parsedEnd = endValue ? dateSystem === "ad" ? parseGregorianDateKey(endValue) : parseBsDateKey(endValue) : null;
+    if (endValue && (!parsedEnd || endValue < startValue)) {
       setError("Enter a valid repeat-until date on or after the start date.");
       return;
     }
     try {
       listTaskOccurrences({
-        bsDay: start.day,
+        bsDay: startBs?.day ?? start.day,
         startDate: startValue,
         endDate: endValue,
         frequency,
+        dateSystem,
       });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Shorten this schedule before saving.");
@@ -122,6 +163,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
         startDate: startValue,
         frequency,
         endDate: endValue,
+        dateSystem,
         priority,
         reminderMinutes,
         calendarId: calendarPreference.targetCalendarId,
@@ -140,6 +182,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
           startDate: startValue,
           endDate: endValue,
           frequency,
+          dateSystem,
           reminderMinutes,
           calendarId: calendarPreference.targetCalendarId,
         }),
@@ -182,14 +225,26 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
   }
 
   function setDatePart(part: "year" | "month" | "day", value: number) {
-    const current = start ?? { year: 2083, month: 1, day: 1 };
+    const current = start ?? (dateSystem === "ad" ? { year: 2026, month: 1, day: 1 } : { year: 2083, month: 1, day: 1 });
     const next = { ...current, [part]: value };
     try {
-      next.day = Math.min(next.day, bsMonthLength(next.year, next.month));
-      setStartValue(bsDateKey(next));
+      if (dateSystem === "bs") next.day = Math.min(next.day, bsMonthLength(next.year, next.month));
+      setStartValue(dateSystem === "ad" ? gregorianDateKey(next) : bsDateKey(next));
     } catch {
       setStartValue(bsDateKey(next));
     }
+  }
+
+  function switchDateSystem(nextSystem: TaskDateSystem) {
+    if (nextSystem === dateSystem) return;
+    if (start) {
+      const converted = dateSystem === "bs"
+        ? gregorianDateKey(toGregorian(start))
+        : bsDateKey(toBsDate(start));
+      setStartValue(converted);
+      setCustomEnd("");
+    }
+    setDateSystem(nextSystem);
   }
 
   return (
@@ -202,7 +257,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
         <p className="text-xs font-medium text-primary">New task</p>
         <h1 className="mt-1 text-3xl font-normal tracking-tight sm:text-4xl">Create a task</h1>
         <p className="mt-2 max-w-xl text-sm leading-5 text-muted-foreground">
-          Pick the first BS date. We’ll keep the rhythm and its Gregorian dates in view.
+          Choose whether this task follows Bikram Sambat or Gregorian dates. Both dates stay visible.
         </p>
       </header>
 
@@ -249,9 +304,19 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
               <span className="grid size-8 place-items-center border border-primary/40 bg-primary/5 text-primary"><span className="font-mono text-xs">02</span></span>
               <div>
                 <h2 className="text-sm font-medium">First occurrence</h2>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">Your BS date anchors the schedule.</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">This task repeats in its selected date system.</p>
               </div>
             </div>
+            <div className="mb-3 flex rounded-full bg-muted p-1" role="group" aria-label="Task date system">
+              <button type="button" aria-pressed={dateSystem === "bs"} onClick={() => switchDateSystem("bs")} className={`flex-1 rounded-full px-3 py-2 text-xs ${dateSystem === "bs" ? "bg-white font-medium text-foreground shadow-sm" : "text-muted-foreground"}`}>Bikram Sambat</button>
+              <button type="button" aria-pressed={dateSystem === "ad"} onClick={() => switchDateSystem("ad")} className={`flex-1 rounded-full px-3 py-2 text-xs ${dateSystem === "ad" ? "bg-white font-medium text-foreground shadow-sm" : "text-muted-foreground"}`}>Gregorian (AD)</button>
+            </div>
+            {dateSystem === "ad" ? (
+              <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
+                First Gregorian date
+                <input aria-label="Gregorian start date" type="date" required min="1900-01-01" max="2100-12-31" value={startValue} onChange={(event) => setStartValue(event.target.value)} className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
+              </label>
+            ) : (
             <div className="grid grid-cols-3 gap-2.5">
               <label className="space-y-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
                 Year
@@ -270,6 +335,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
                 </select>
               </label>
             </div>
+            )}
           </section>
 
           <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
@@ -278,7 +344,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
               <div>
                 <h2 className="text-sm font-medium">Choose its rhythm</h2>
                 <p className="mt-0.5 text-[11px] text-muted-foreground">
-                  Shorter BS months skip days that don’t exist. Google Calendar sync supports at most 500 occurrences per task.
+                  Shorter months skip dates that do not exist. Google Calendar sync supports at most 500 occurrences per task.
                 </p>
               </div>
             </div>
@@ -326,8 +392,8 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
             </label>
             {frequency !== "once" && duration === "custom" ? (
               <label className="mt-3 block space-y-1.5 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                Repeat until · BS date
-                <input required value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} pattern="\d{4}-\d{2}-\d{2}" placeholder="2083-04-15" className="h-10 w-full border border-input bg-background px-3 text-sm tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
+                Repeat until · {dateSystem === "bs" ? "BS" : "AD"}
+                <input required value={customEnd} onChange={(event) => setCustomEnd(event.target.value)} type={dateSystem === "ad" ? "date" : "text"} pattern={dateSystem === "bs" ? "\\d{4}-\\d{2}-\\d{2}" : undefined} placeholder={dateSystem === "bs" ? "2083-04-15" : undefined} className="h-10 w-full border border-input bg-background px-3 text-sm tracking-normal text-foreground focus-visible:outline-2 focus-visible:outline-ring" />
               </label>
             ) : null}
           </section>
@@ -341,17 +407,17 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
             </div>
             {preview ? (
               <div className="p-5">
-                <p className="font-mono text-[9px] tracking-[0.14em] text-muted-foreground uppercase">First occurrence · BS</p>
+                <p className="font-mono text-[9px] tracking-[0.14em] text-muted-foreground uppercase">First occurrence · {dateSystem === "bs" ? "BS" : "AD"}</p>
                 <div className="mt-3 flex items-end gap-3">
                   <span className="font-mono text-6xl leading-none text-primary">{start?.day}</span>
                   <div className="pb-1">
-                    <p className="font-serif text-xl leading-tight">{MONTHS[(start?.month ?? 1) - 1]}</p>
+                    <p className="font-serif text-xl leading-tight">{monthLabel}</p>
                     <p className="mt-0.5 font-mono text-xs text-muted-foreground">{start?.year}</p>
                   </div>
                 </div>
                 <div className="mt-5 border-t border-dashed border-border pt-3">
-                  <p className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">Gregorian equivalent</p>
-                  <p className="mt-1 text-sm text-foreground">{preview.gregorian}</p>
+                  <p className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">{dateSystem === "bs" ? "Gregorian equivalent" : "Bikram Sambat equivalent"}</p>
+                  <p className="mt-1 text-sm text-foreground">{dateSystem === "bs" ? preview.gregorian : preview.bs}</p>
                 </div>
                 <div className="mt-4 flex items-center gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
                   <CalendarDays aria-hidden="true" className="size-3.5 text-primary" />

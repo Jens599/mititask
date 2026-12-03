@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, Home, Settings2 } from "lucide-react";
+import { useMutation, useQuery } from "convex/react";
+import { api } from "../../../convex/_generated/api";
 
 const START_PAGE_KEY = "mititask.startPage";
 type StartPage = "calendar" | "tasks";
@@ -23,13 +25,30 @@ function subscribeToStartPage(onChange: () => void) {
 
 export function SettingsPanel() {
   const startPage = useSyncExternalStore(subscribeToStartPage, getStartPage, () => "calendar");
+  const preference = useQuery(api.tasks.getCalendarPreference, {});
+  const savePreference = useMutation(api.tasks.setCalendarPreference);
   const [saved, setSaved] = useState(false);
+  const [savingSystem, setSavingSystem] = useState(false);
+  const [systemMessage, setSystemMessage] = useState("");
 
   function updateStartPage(value: StartPage) {
     localStorage.setItem(START_PAGE_KEY, value);
     window.dispatchEvent(new Event(START_PAGE_EVENT));
     setSaved(true);
     window.setTimeout(() => setSaved(false), 1800);
+  }
+
+  async function updateDateSystem(value: "bs" | "ad") {
+    setSavingSystem(true);
+    setSystemMessage("");
+    try {
+      await savePreference({ dateSystem: value });
+      setSystemMessage(`Default date system saved as ${value === "bs" ? "Bikram Sambat" : "Gregorian (AD)"}.`);
+    } catch (error) {
+      setSystemMessage(error instanceof Error ? error.message : "Date system could not be saved.");
+    } finally {
+      setSavingSystem(false);
+    }
   }
 
   return (
@@ -75,6 +94,35 @@ export function SettingsPanel() {
         </div>
         <p aria-live="polite" className="min-h-8 px-5 pb-3 text-xs text-muted-foreground">
           {saved ? "Start page saved on this device." : "This preference is saved on this device."}
+        </p>
+      </section>
+
+      <section aria-labelledby="date-system-heading" className="mt-5 overflow-hidden rounded-2xl border border-border bg-card">
+        <header className="flex items-center gap-3 border-b border-border px-5 py-4">
+          <span className="grid size-10 place-items-center rounded-full bg-secondary text-primary"><CalendarDays aria-hidden="true" className="size-5" /></span>
+          <div>
+            <h2 id="date-system-heading" className="text-sm font-medium">Default date system</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">New tasks use this date system. Existing tasks keep their own.</p>
+          </div>
+        </header>
+        <div className="flex flex-wrap gap-2 p-4 sm:p-5">
+          {([
+            ["bs", "Bikram Sambat (BS)", "Nepali calendar dates"],
+            ["ad", "Gregorian (AD)", "Gregorian calendar dates"],
+          ] as const).map(([value, label, detail]) => (
+            <button key={value} type="button" disabled={preference === undefined || savingSystem}
+              aria-pressed={preference?.dateSystem === value}
+              onClick={() => void updateDateSystem(value)}
+              className={`min-h-16 flex-1 rounded-xl border px-4 py-3 text-left transition disabled:opacity-50 ${
+                preference?.dateSystem === value ? "border-primary bg-secondary/60" : "border-border hover:bg-muted"
+              }`}>
+              <span className="block text-sm font-medium">{label}</span>
+              <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>
+            </button>
+          ))}
+        </div>
+        <p role="status" aria-live="polite" className="min-h-8 px-5 pb-3 text-xs text-muted-foreground">
+          {systemMessage || "BS and AD tasks can coexist; each recurrence follows its selected system."}
         </p>
       </section>
 
