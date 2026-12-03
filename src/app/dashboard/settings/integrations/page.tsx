@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Check, ExternalLink, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, ExternalLink, ShieldCheck } from "lucide-react";
 import { GoogleServicesConnect } from "@/components/auth/google-services-connect";
 import { GoogleCalendarDestination } from "@/components/auth/google-calendar-destination";
 
@@ -16,9 +16,12 @@ export default function IntegrationsPage() {
           Connect Google Calendar to see your events beside Bikram Sambat reminders. Your MitiTask account remains separate.
         </p>
       </header>
+      <Link href="/dashboard/settings" className="mb-4 inline-flex items-center gap-2 text-sm text-primary hover:underline">
+        <ArrowLeft aria-hidden="true" className="size-4" /> Settings
+      </Link>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <article className="border border-border bg-card">
+        <article className="overflow-hidden rounded-2xl border border-border bg-card">
           <div className="flex flex-col gap-4 border-b border-border p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
             <div className="flex gap-4">
               <span className="grid size-11 shrink-0 place-items-center border border-primary/40 bg-primary/5 text-primary">

@@ -6,92 +6,85 @@ import { LegalFooter } from "@/components/legal-footer";
 
 export default function Home() {
   return (
-    <main className="relative isolate min-h-screen overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-48 -top-56 -z-10 size-[34rem] rounded-full bg-accent/10 blur-3xl"
-      />
-      <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-6 sm:px-10">
-        <header className="flex h-20 items-center justify-between border-b border-border">
+    <main className="min-h-screen overflow-hidden bg-background">
+      <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-5 sm:px-10">
+        <header className="flex h-16 items-center justify-between">
           <Link href="/" className="flex items-center gap-3" aria-label="MitiTask home">
-            <BrandIcon size={36} className="size-9" />
-            <span className="text-sm font-bold tracking-[0.2em]">MITITASK</span>
+            <BrandIcon size={34} className="size-[34px]" />
+            <span className="text-base font-semibold tracking-tight">MitiTask</span>
           </Link>
           <nav aria-label="Account" className="flex items-center gap-4">
-            <Link href="/sign-in" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+            <Link href="/sign-in" className="rounded-full px-4 py-2 text-sm text-foreground transition-colors hover:bg-muted">
               Sign in
             </Link>
-            <Link href="/sign-up" className="border border-primary/50 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-primary/10">
-              Create account <span aria-hidden="true">↗</span>
+            <Link href="/sign-up" className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:brightness-95">
+              Get started
             </Link>
           </nav>
         </header>
 
-        <section className="grid flex-1 items-center gap-16 py-20 lg:grid-cols-[1.1fr_0.9fr] lg:py-28">
+        <section className="grid flex-1 items-center gap-12 py-12 lg:grid-cols-[1fr_1fr] lg:py-20">
           <div className="max-w-2xl">
-            <p className="mb-8 flex items-center gap-3 font-mono text-xs tracking-[0.18em] text-primary uppercase">
-              <span className="h-px w-8 bg-primary" />
-              Time, kept in your calendar
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground">
+              Made for the Bikram Sambat calendar
             </p>
-            <h1 className="font-serif text-6xl leading-[0.98] tracking-tight text-foreground sm:text-7xl lg:text-8xl">
-              Let the month
+            <h1 className="max-w-xl text-5xl font-normal leading-[1.05] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+              Your plans,
               <br />
-              <span className="text-primary italic">remember</span>
-              <br />
-              for you.
+              <span className="text-primary">right on time.</span>
             </h1>
-            <p className="mt-8 max-w-lg text-lg leading-8 text-muted-foreground">
-              A simple place for recurring tasks shaped around the Bikram Sambat
-              calendar. Choose a day of the month. Keep what matters in view.
+            <p className="mt-6 max-w-lg text-base leading-7 text-muted-foreground sm:text-lg">
+              Keep recurring tasks in step with the Bikram Sambat calendar. See Gregorian dates alongside, and bring your Google Calendar events into one clear view.
             </p>
             <div className="mt-10 flex flex-wrap items-center gap-5">
               <Link
                 href="/sign-up"
-                className={buttonVariants({ size: "lg", className: "h-12 px-5" })}
+                className={buttonVariants({ size: "lg", className: "h-12 rounded-full px-6" })}
               >
                 Start planning <ArrowUpRight aria-hidden="true" className="size-4" />
               </Link>
-              <span className="font-mono text-xs text-muted-foreground">
-                Free to get started
+              <span className="text-xs text-muted-foreground">
+                No calendar connection required
               </span>
             </div>
           </div>
 
           <aside
             aria-label="Illustrative recurring date preview"
-            className="relative mx-auto w-full max-w-md"
+            className="relative mx-auto w-full max-w-lg"
           >
-            <div className="absolute -inset-4 -rotate-2 border border-accent/40" />
-            <div className="relative border border-border bg-card p-7 shadow-2xl shadow-black/20 sm:p-9">
-              <div className="flex items-start justify-between border-b border-border pb-5">
-                <div>
-                  <p className="font-mono text-[10px] tracking-[0.2em] text-muted-foreground uppercase">
-                    The monthly note
-                  </p>
-                  <h2 className="mt-2 text-lg font-semibold">A small thing, kept</h2>
+            <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-xl shadow-slate-200/70 sm:p-7">
+              <div className="flex items-center justify-between border-b border-border pb-4">
+                <div className="flex items-center gap-3">
+                  <span className="grid size-9 place-items-center rounded-full bg-secondary text-primary"><MoonStar aria-hidden="true" className="size-4" /></span>
+                  <h2 className="text-sm font-medium">Your month at a glance</h2>
                 </div>
-                <MoonStar aria-hidden="true" className="size-5 text-primary" />
+                <span className="text-xs text-muted-foreground">Mangsir 2083</span>
               </div>
-              <div className="py-8">
-                <p className="font-mono text-xs tracking-widest text-primary uppercase">
-                  Recurs by BS date
-                </p>
-                <p className="mt-3 font-serif text-6xl text-foreground">
-                  12<span className="ml-2 text-2xl text-muted-foreground"> गते</span>
-                </p>
-                <p className="mt-3 text-sm text-muted-foreground">
-                  The twelfth day of each Bikram Sambat month
-                </p>
+              <div className="grid grid-cols-7 py-3 text-center text-[10px] text-muted-foreground">
+                {["S", "M", "T", "W", "T", "F", "S"].map((day, i) => <span key={`${day}-${i}`} className="py-2">{day}</span>)}
+                {Array.from({ length: 35 }, (_, i) => {
+                  const day = i - 1;
+                  const valid = day > 0 && day <= 29;
+                  return <span key={i} className="grid aspect-square place-items-center">
+                    {valid ? <span className={`grid size-8 place-items-center rounded-full text-xs ${day === 17 ? "bg-primary text-white" : "text-foreground"}`}>{day}</span> : null}
+                  </span>;
+                })}
               </div>
-              <div className="flex items-center justify-between border-t border-border pt-5">
-                <span className="font-mono text-[10px] tracking-widest text-muted-foreground uppercase">
-                  Gregorian date
-                </span>
-                <span className="text-xs text-accent">Calculated for each occurrence</span>
+              <div className="space-y-2 border-t border-border pt-4">
+                <p className="text-xs font-medium text-muted-foreground">THURSDAY · BS 17 MANGSIR · AD DEC 3</p>
+                <div className="flex items-center gap-3 rounded-xl bg-secondary/70 px-3 py-3">
+                  <span className="h-8 w-1 rounded-full bg-primary" />
+                  <span className="flex-1 text-sm font-medium">Review monthly budget</span>
+                  <span className="text-[10px] text-secondary-foreground">Monthly</span>
+                </div>
+                <div className="flex items-center gap-3 rounded-xl bg-muted px-3 py-3">
+                  <span className="h-8 w-1 rounded-full bg-accent" />
+                  <span className="flex-1 text-sm font-medium">Pay electricity bill</span>
+                  <span className="text-[10px] text-muted-foreground">One time</span>
+                </div>
               </div>
-              <p className="mt-5 border-l-2 border-primary pl-3 text-xs leading-5 text-muted-foreground">
-                Illustrative preview — dates are examples, not a saved task.
-              </p>
+              <p className="mt-4 text-center text-[10px] text-muted-foreground">Illustrative preview · not a saved calendar</p>
             </div>
           </aside>
         </section>

@@ -236,7 +236,7 @@ export function TaskList() {
           const isHigh = task.priority === "high";
 
           return (
-            <article key={task._id} className={`overflow-hidden border border-border bg-card ${isHigh ? "border-l-2 border-l-primary" : ""}`}>
+            <article key={task._id} className={`overflow-hidden rounded-2xl border border-border bg-card ${isHigh ? "border-l-4 border-l-primary" : ""}`}>
               {editingId === task._id ? (
                 <TaskEditor
                   task={task}
