@@ -9,7 +9,7 @@ export function BrandIcon({
 }) {
   return (
     <Image
-      src="/icon.svg"
+      src="/icon-light.svg"
       alt=""
       aria-hidden="true"
       width={size}

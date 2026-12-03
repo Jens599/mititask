@@ -7,11 +7,11 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Keep tasks in rhythm with the Bikram Sambat calendar.",
     start_url: "/dashboard",
     display: "standalone",
-    background_color: "#101317",
-    theme_color: "#101317",
+    background_color: "#f8fafd",
+    theme_color: "#f8fafd",
     icons: [
-      { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-      { src: "/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon-light-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+      { src: "/icon-light-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
     ],
   };
 }

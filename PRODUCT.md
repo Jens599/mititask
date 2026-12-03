@@ -41,7 +41,7 @@ The user wants familiar Google Calendar navigation and interaction patterns whil
 
 - Product requirements: `docs/SRS.md` (local-only).
 - Existing implementation: `src/app/`, `src/components/`, and `convex/`.
-- MitiTask logo assets: `public/icon.svg`, `public/icon-192.png`, and `public/icon-512.png`.
+- MitiTask logo assets: `public/icon.svg` and light-mode app icons in `public/icon-light.svg`, `public/icon-light-192.png`, and `public/icon-light-512.png`.
 - No user testimonials, usage analytics, or verified customer claims are supplied; do not invent them.
 
 ## Product Principles
