@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ConvexClientProvider } from "@/components/convex-client-provider";
 import { PwaRegister } from "@/components/pwa-register";
+import { ThemeController } from "@/components/theme-controller";
+import Script from "next/script";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -24,12 +26,14 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
-    >
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <Script id="mititask-theme-bootstrap" strategy="beforeInteractive">
+          {`(function(){try{var p=localStorage.getItem("mititask.theme");var d=p==="dark"||(p!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);document.documentElement.classList.toggle("light",!d)}catch(_){}})();`}
+        </Script>
+      </head>
       <body className="min-h-full flex flex-col">
-        <ConvexClientProvider><PwaRegister />{children}</ConvexClientProvider>
+        <ConvexClientProvider><ThemeController /><PwaRegister />{children}</ConvexClientProvider>
       </body>
     </html>
   );
