@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
-import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, Home, Settings2 } from "lucide-react";
+import { ArrowRight, CalendarDays, ChevronRight, ClipboardList, Home, Monitor, Moon, Settings2, Sun } from "lucide-react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import { getThemePreference, setThemePreference, subscribeToThemePreference, type ThemePreference } from "@/lib/theme";
 
 const START_PAGE_KEY = "mititask.startPage";
 type StartPage = "calendar" | "tasks";
@@ -25,6 +26,7 @@ function subscribeToStartPage(onChange: () => void) {
 
 export function SettingsPanel() {
   const startPage = useSyncExternalStore(subscribeToStartPage, getStartPage, () => "calendar");
+  const theme = useSyncExternalStore(subscribeToThemePreference, getThemePreference, () => "system");
   const preference = useQuery(api.tasks.getCalendarPreference, {});
   const savePreference = useMutation(api.tasks.setCalendarPreference);
   const [saved, setSaved] = useState(false);
@@ -60,6 +62,42 @@ export function SettingsPanel() {
           Choose how your calendar opens and manage connected services.
         </p>
       </header>
+
+      <section aria-labelledby="appearance-heading" className="mb-5 overflow-hidden rounded-2xl border border-border bg-card">
+        <header className="flex items-center gap-3 border-b border-border px-5 py-4">
+          <span className="grid size-10 place-items-center rounded-full bg-secondary text-primary"><Moon aria-hidden="true" className="size-5" /></span>
+          <div>
+            <h2 id="appearance-heading" className="text-sm font-medium">Appearance</h2>
+            <p className="mt-0.5 text-xs text-muted-foreground">Use your device setting by default, or choose a theme.</p>
+          </div>
+        </header>
+        <div className="grid gap-2 p-4 sm:grid-cols-3 sm:p-5">
+          {([
+            ["system", "System", "Follow your device", Monitor],
+            ["light", "Light", "Bright surfaces", Sun],
+            ["dark", "Dark", "Night-slate surfaces", Moon],
+          ] as const satisfies readonly [ThemePreference, string, string, typeof Monitor][]).map(([value, label, detail, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={theme === value}
+              onClick={() => setThemePreference(value)}
+              className={`flex min-h-16 items-center gap-3 rounded-xl border px-4 py-3 text-left transition ${
+                theme === value ? "border-primary bg-secondary/60" : "border-border hover:bg-muted"
+              }`}
+            >
+              <Icon aria-hidden="true" className={`size-5 ${theme === value ? "text-primary" : "text-muted-foreground"}`} />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{label}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <p className="px-5 pb-4 text-xs text-muted-foreground" aria-live="polite">
+          {theme === "system" ? "Theme follows your device and updates when its setting changes." : `${theme === "dark" ? "Dark" : "Light"} theme is saved on this device.`}
+        </p>
+      </section>
 
       <section aria-labelledby="start-page-heading" className="overflow-hidden rounded-2xl border border-border bg-card">
         <header className="flex items-center gap-3 border-b border-border px-5 py-4">
