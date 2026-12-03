@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { BsMonthCalendar } from "@/components/calendar/bs-month-calendar";
-import { GoogleCalendarSettingsLink } from "@/components/auth/google-calendar-settings-link";
+import Link from "next/link";
+import { CalendarDays, Settings2 } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Calendar",
@@ -9,23 +10,17 @@ export const metadata: Metadata = {
 export default function CalendarPage() {
   return (
     <section className="flex w-full min-w-0 max-w-[1700px] flex-1 flex-col">
-      <header className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border pb-3">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <p className="font-mono text-[9px] tracking-[0.16em] text-primary uppercase">
-            Plan by Bikram Sambat
-          </p>
-          <h1 className="font-serif text-3xl leading-none tracking-tight">
-            Calendar
-          </h1>
-          <p className="hidden text-xs text-muted-foreground xl:block">
-            BS dates, Gregorian dates, and Google events.
-          </p>
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-full bg-secondary text-primary"><CalendarDays aria-hidden="true" className="size-5" /></span>
+          <div>
+            <h1 className="text-xl font-medium leading-tight">Calendar</h1>
+            <p className="text-xs text-muted-foreground">Bikram Sambat · Gregorian dates alongside</p>
+          </div>
         </div>
-        <GoogleCalendarSettingsLink
-          className="inline-flex w-fit shrink-0 items-center gap-2 rounded-sm border border-border bg-card px-2.5 py-1.5 font-mono text-[9px] tracking-[0.12em] text-muted-foreground uppercase transition-colors hover:border-primary/50 hover:text-primary"
-        >
-          Calendar sources <span aria-hidden="true">↗</span>
-        </GoogleCalendarSettingsLink>
+        <Link href="/dashboard/settings" className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm hover:bg-muted">
+          <Settings2 aria-hidden="true" className="size-4" /> Settings
+        </Link>
       </header>
 
       <BsMonthCalendar />

@@ -77,11 +77,11 @@ export function AuthForm({
   }
 
   return (
-    <div className="w-full max-w-md border border-border bg-card p-6 shadow-xl shadow-black/10 sm:p-8">
-      <p className="font-mono text-[9px] tracking-[0.2em] text-primary uppercase">
+    <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-xl shadow-slate-200/60 sm:p-8">
+      <p className="text-xs font-medium text-primary">
         {isSignUp ? "Make room for what matters" : "Welcome back"}
       </p>
-      <h1 className="mt-2 font-serif text-4xl tracking-tight">
+      <h1 className="mt-2 text-3xl font-normal tracking-tight">
         {isSignUp ? "Create your account" : "Sign in"}
       </h1>
       <p className="mt-2 text-sm leading-5 text-muted-foreground">
@@ -110,7 +110,7 @@ export function AuthForm({
                   required
                   maxLength={80}
                   placeholder="Your name"
-                  className="h-11 w-full border border-input bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                  className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
                 />
               </div>
             ) : null}
@@ -125,7 +125,7 @@ export function AuthForm({
                 autoComplete="email"
                 required
                 placeholder="you@example.com"
-                className="h-11 w-full border border-input bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
               />
             </div>
             <div className="space-y-2">
@@ -140,7 +140,7 @@ export function AuthForm({
                 minLength={8}
                 required
                 placeholder="At least 8 characters"
-                className="h-11 w-full border border-input bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+                className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
               />
             </div>
             {error ? (
@@ -148,7 +148,7 @@ export function AuthForm({
                 {error}
               </p>
             ) : null}
-            <Button type="submit" disabled={pending} className="h-11 w-full">
+            <Button type="submit" disabled={pending} className="h-11 w-full rounded-full">
               {pending
                 ? "Please wait…"
                 : isSignUp
@@ -170,7 +170,7 @@ export function AuthForm({
             variant="outline"
             disabled={pending}
             onClick={handleGoogleSignIn}
-            className="h-11 w-full"
+            className="h-11 w-full rounded-full"
           >
             Continue with Google
           </Button>

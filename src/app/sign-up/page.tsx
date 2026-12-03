@@ -15,11 +15,11 @@ export default function SignUpPage() {
   );
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-6 sm:px-10">
-      <header className="flex h-20 items-center border-b border-border">
+    <main className="mx-auto flex min-h-screen w-full max-w-6xl flex-col px-5 sm:px-10">
+      <header className="flex h-16 items-center">
         <Link
           href="/"
-          className="flex items-center gap-3 text-sm text-muted-foreground hover:text-foreground"
+          className="flex items-center gap-3 text-sm text-foreground hover:text-primary"
         >
           <ArrowLeft aria-hidden="true" className="size-4" />
           <BrandIcon size={32} className="size-8" />

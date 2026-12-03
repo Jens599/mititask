@@ -16,10 +16,10 @@ export default function DashboardLayout({
     <div className="min-h-screen bg-background lg:flex">
       <DashboardNavigation configured={authConfigured} />
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
-        <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 py-6 sm:px-7 sm:py-9 xl:px-10">
+        <main className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 pb-24 pt-5 sm:px-7 sm:pb-24 sm:pt-7 lg:px-8 lg:pb-8">
           <AuthGate configured={authConfigured}>{children}</AuthGate>
         </main>
-        <footer className="flex flex-col items-center justify-between gap-2 border-t border-border px-4 py-2 text-center font-mono text-[8px] tracking-[0.12em] text-muted-foreground uppercase sm:flex-row sm:px-7 lg:text-left">
+        <footer className="hidden flex-col items-center justify-between gap-2 border-t border-border px-4 py-2 text-center text-[10px] text-muted-foreground sm:flex-row sm:px-7 lg:flex lg:text-left">
           <span>MitiTask <span className="mx-1 text-border">/</span> Bikram Sambat · Asia/Kathmandu</span>
           <LegalFooter />
         </footer>

@@ -162,7 +162,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
         status: syncResult.connected ? "synced" : "not_connected",
         calendarId: calendarPreference.targetCalendarId,
       });
-      router.replace("/dashboard");
+      router.replace("/dashboard/tasks");
       router.refresh();
     } catch (cause) {
       if (createdTaskDbId) {
@@ -194,13 +194,13 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
 
   return (
     <section className="mx-auto w-full max-w-5xl">
-      <Link href="/dashboard" className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground">
+      <Link href="/dashboard/tasks" className="inline-flex items-center gap-2 text-xs text-muted-foreground transition-colors hover:text-foreground">
         <ArrowLeft aria-hidden="true" className="size-3.5" /> Back to tasks
       </Link>
 
       <header className="mb-6 mt-5 border-b border-border pb-5">
-        <p className="font-mono text-[9px] tracking-[0.2em] text-primary uppercase">New task</p>
-        <h1 className="mt-1 font-serif text-4xl tracking-tight sm:text-5xl">Make a little room.</h1>
+        <p className="text-xs font-medium text-primary">New task</p>
+        <h1 className="mt-1 text-3xl font-normal tracking-tight sm:text-4xl">Create a task</h1>
         <p className="mt-2 max-w-xl text-sm leading-5 text-muted-foreground">
           Pick the first BS date. We’ll keep the rhythm and its Gregorian dates in view.
         </p>
@@ -208,7 +208,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
 
       <form onSubmit={handleSubmit} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="space-y-4">
-          <section className="border border-border bg-card p-4 sm:p-5">
+          <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
             <div className="mb-4 flex items-center gap-3">
               <span className="grid size-8 place-items-center border border-primary/40 bg-primary/5 text-primary"><span className="font-mono text-xs">01</span></span>
               <div>
@@ -244,7 +244,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
             </label>
           </section>
 
-          <section className="border border-border bg-card p-4 sm:p-5">
+          <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
             <div className="mb-4 flex items-center gap-3">
               <span className="grid size-8 place-items-center border border-primary/40 bg-primary/5 text-primary"><span className="font-mono text-xs">02</span></span>
               <div>
@@ -272,7 +272,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
             </div>
           </section>
 
-          <section className="border border-border bg-card p-4 sm:p-5">
+          <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
             <div className="mb-4 flex items-center gap-3">
               <span className="grid size-8 place-items-center border border-primary/40 bg-primary/5 text-primary"><span className="font-mono text-xs">03</span></span>
               <div>
@@ -334,7 +334,7 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
         </div>
 
         <aside className="space-y-3 lg:sticky lg:top-5">
-          <div className="overflow-hidden border border-primary/40 bg-card">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card">
             <div className="flex items-center justify-between border-b border-border bg-background px-4 py-3">
               <p className="font-mono text-[9px] tracking-[0.16em] text-primary uppercase">Date ticket</p>
               <MoonStar aria-hidden="true" className="size-4 text-primary" />
@@ -374,13 +374,13 @@ export function NewTaskForm({ selectedDate }: { selectedDate?: string }) {
           </div>
 
           {error ? <p role="alert" className="border border-destructive/40 bg-destructive/5 p-3 text-xs text-destructive">{error}</p> : null}
-          <Button type="submit" disabled={pending || !start || Boolean(savedTaskId)} className="h-11 w-full">
+          <Button type="submit" disabled={pending || !start || Boolean(savedTaskId)} className="h-11 w-full rounded-full">
             {pending ? "Saving task…" : savedTaskId ? "Task saved" : "Save task"}
           </Button>
           {savedTaskId ? (
-            <Link href="/dashboard" className="block text-center text-xs text-primary hover:underline">Continue to tasks</Link>
+            <Link href="/dashboard/tasks" className="block text-center text-xs text-primary hover:underline">Continue to tasks</Link>
           ) : (
-            <Link href="/dashboard" className="block text-center text-xs text-muted-foreground hover:text-foreground">Cancel</Link>
+            <Link href="/dashboard/tasks" className="block text-center text-xs text-muted-foreground hover:text-foreground">Cancel</Link>
           )}
         </aside>
       </form>
