@@ -26,7 +26,7 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
           </span>
         </Link>
 
-        <Link href="/dashboard/tasks/new" className="mt-7 flex h-12 items-center gap-3 self-start rounded-2xl border border-border bg-white px-5 text-sm font-medium shadow-sm transition hover:bg-muted">
+        <Link href="/dashboard/tasks/new" className="mt-7 flex h-12 items-center gap-3 self-start rounded-2xl border border-border bg-background px-5 text-sm font-medium shadow-sm transition hover:bg-muted">
           <span className="text-xl leading-none text-primary">+</span> Create
         </Link>
         <nav aria-label="Main navigation" className="mt-6 space-y-1">
@@ -67,7 +67,7 @@ export function DashboardNavigation({ configured }: { configured: boolean }) {
           <SignOutButton configured={configured} />
         </div>
       </div>
-      <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-border bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur lg:hidden">
+      <nav aria-label="Main navigation" className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-border bg-background/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur lg:hidden">
           {links.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || pathname.startsWith(`${href}/`);
             return (

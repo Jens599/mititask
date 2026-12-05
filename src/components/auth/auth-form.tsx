@@ -77,7 +77,7 @@ export function AuthForm({
   }
 
   return (
-    <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-xl shadow-slate-200/60 sm:p-8">
+    <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-xl shadow-black/10 dark:shadow-black/30 sm:p-8">
       <p className="text-xs font-medium text-primary">
         {isSignUp ? "Make room for what matters" : "Welcome back"}
       </p>

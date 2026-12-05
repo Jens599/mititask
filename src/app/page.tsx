@@ -53,7 +53,7 @@ export default function Home() {
             aria-label="Illustrative recurring date preview"
             className="relative mx-auto w-full max-w-lg"
           >
-            <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-xl shadow-slate-200/70 sm:p-7">
+            <div className="relative overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-xl shadow-black/10 dark:shadow-black/30 sm:p-7">
               <div className="flex items-center justify-between border-b border-border pb-4">
                 <div className="flex items-center gap-3">
                   <span className="grid size-9 place-items-center rounded-full bg-secondary text-primary"><MoonStar aria-hidden="true" className="size-4" /></span>
@@ -67,7 +67,7 @@ export default function Home() {
                   const day = i - 1;
                   const valid = day > 0 && day <= 29;
                   return <span key={i} className="grid aspect-square place-items-center">
-                    {valid ? <span className={`grid size-8 place-items-center rounded-full text-xs ${day === 17 ? "bg-primary text-white" : "text-foreground"}`}>{day}</span> : null}
+                    {valid ? <span className={`grid size-8 place-items-center rounded-full text-xs ${day === 17 ? "bg-primary text-primary-foreground" : "text-foreground"}`}>{day}</span> : null}
                   </span>;
                 })}
               </div>

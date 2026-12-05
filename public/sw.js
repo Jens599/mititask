@@ -1,4 +1,4 @@
-const CACHE_NAME = "mititask-shell-v3";
+const CACHE_NAME = "mititask-shell-v4";
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",

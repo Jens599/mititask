@@ -473,7 +473,7 @@ export function BsMonthCalendar() {
                             </span>
                           ))}
                           {visibleEvents.map((event) => (
-                            <span key={event.id} className="flex min-w-0 items-center gap-1.5 truncate rounded-sm border-l-2 px-1.5 py-1 font-sans text-[10px] font-medium leading-4 text-foreground" style={{ borderColor: event.calendarColor ?? "var(--accent)", backgroundColor: `color-mix(in srgb, ${event.calendarColor ?? "#a142f4"} 18%, white)` }} title={`${event.calendarName}: ${event.title}`}>
+                            <span key={event.id} className="flex min-w-0 items-center gap-1.5 truncate rounded-sm border-l-2 bg-background px-1.5 py-1 font-sans text-[10px] font-medium leading-4 text-foreground" style={{ borderColor: event.calendarColor ?? "var(--accent)" }} title={`${event.calendarName}: ${event.title}`}>
                               <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: event.calendarColor ?? "var(--accent)" }} />
                               <span className="truncate">{event.title}</span>
                             </span>

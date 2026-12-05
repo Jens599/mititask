@@ -308,8 +308,8 @@ function NewTaskFormReady({
               </div>
             </div>
             <div className="mb-3 flex rounded-full bg-muted p-1" role="group" aria-label="Task date system">
-              <button type="button" aria-pressed={dateSystem === "bs"} onClick={() => switchDateSystem("bs")} className={`flex-1 rounded-full px-3 py-2 text-xs ${dateSystem === "bs" ? "bg-white font-medium text-foreground shadow-sm" : "text-muted-foreground"}`}>Bikram Sambat</button>
-              <button type="button" aria-pressed={dateSystem === "ad"} onClick={() => switchDateSystem("ad")} className={`flex-1 rounded-full px-3 py-2 text-xs ${dateSystem === "ad" ? "bg-white font-medium text-foreground shadow-sm" : "text-muted-foreground"}`}>Gregorian (AD)</button>
+              <button type="button" aria-pressed={dateSystem === "bs"} onClick={() => switchDateSystem("bs")} className={`flex-1 rounded-full px-3 py-2 text-xs ${dateSystem === "bs" ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground"}`}>Bikram Sambat</button>
+              <button type="button" aria-pressed={dateSystem === "ad"} onClick={() => switchDateSystem("ad")} className={`flex-1 rounded-full px-3 py-2 text-xs ${dateSystem === "ad" ? "bg-background font-medium text-foreground shadow-sm" : "text-muted-foreground"}`}>Gregorian (AD)</button>
             </div>
             {dateSystem === "ad" ? (
               <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
